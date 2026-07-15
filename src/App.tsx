@@ -1106,6 +1106,60 @@ function ProfileView({ userName, setUserName, userNumber, setUserNumber }: any) 
           </div>
         </div>
       </div>
+
+      {/* Vercel Deployment Guide Card */}
+      <div className="bg-gradient-to-br from-indigo-900 to-slate-900 text-white rounded-3xl p-8 shadow-xl border border-indigo-950">
+        <h3 className="text-xl font-bold mb-4 flex items-center gap-3">
+          <Award className="text-amber-400" />
+          Vercel Deployment Guide (ভার্সেল ডেপ্লয়মেন্ট গাইড)
+        </h3>
+        <p className="text-indigo-200 text-sm mb-6 leading-relaxed">
+          The code is fully configured for hosting on Vercel with serverless function proxy support for the backend API.
+        </p>
+
+        <div className="space-y-4 text-sm">
+          <div className="flex gap-3">
+            <div className="w-6 h-6 rounded-full bg-indigo-800 flex items-center justify-center font-bold text-xs flex-shrink-0 mt-0.5 text-amber-300">1</div>
+            <div>
+              <p className="font-bold text-white">Export Code</p>
+              <p className="text-indigo-200 text-xs">Export your current workspace as a ZIP archive or push it directly to GitHub using the Settings menu.</p>
+            </div>
+          </div>
+
+          <div className="flex gap-3">
+            <div className="w-6 h-6 rounded-full bg-indigo-800 flex items-center justify-center font-bold text-xs flex-shrink-0 mt-0.5 text-amber-300">2</div>
+            <div>
+              <p className="font-bold text-white">Import to Vercel</p>
+              <p className="text-indigo-200 text-xs">Go to your Vercel Dashboard, click "Add New" → "Project", and select the imported repository.</p>
+            </div>
+          </div>
+
+          <div className="flex gap-3">
+            <div className="w-6 h-6 rounded-full bg-indigo-800 flex items-center justify-center font-bold text-xs flex-shrink-0 mt-0.5 text-amber-300">3</div>
+            <div>
+              <p className="font-bold text-white">Build & Output Configuration</p>
+              <ul className="list-disc pl-4 text-xs text-indigo-200 space-y-1 mt-1">
+                <li><strong className="text-white">Framework Preset:</strong> Other or Vite</li>
+                <li><strong className="text-white">Build Command:</strong> <code className="bg-indigo-950 px-1 py-0.5 rounded font-mono text-amber-300 text-[11px]">npm run build</code></li>
+                <li><strong className="text-white">Output Directory:</strong> <code className="bg-indigo-950 px-1 py-0.5 rounded font-mono text-amber-300 text-[11px]">dist/client</code></li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="flex gap-3">
+            <div className="w-6 h-6 rounded-full bg-indigo-800 flex items-center justify-center font-bold text-xs flex-shrink-0 mt-0.5 text-amber-300">4</div>
+            <div>
+              <p className="font-bold text-white">API Serverless Routing</p>
+              <p className="text-indigo-200 text-xs">The provided <code className="text-amber-300">vercel.json</code> automatically points all <code className="text-amber-300">/api/*</code> traffic to our Vercel Serverless Function <code className="text-amber-300">/api/index.ts</code>.</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-6 pt-6 border-t border-indigo-800 flex items-center justify-between text-xs text-indigo-300">
+          <span>Configured Files: vercel.json, api/index.ts</span>
+          <span className="text-amber-400 font-semibold flex items-center gap-1">✓ Production-Ready</span>
+        </div>
+      </div>
     </motion.div>
   );
 }
