@@ -1,0 +1,25 @@
+{
+  "entities": {
+    "Workspace": {
+      "title": "Workspace Data",
+      "description": "Unified learning workspace data for a specific registered user containing categories, classes, todos, and clients.",
+      "type": "object",
+      "properties": {
+        "userName": { "type": "string" },
+        "userNumber": { "type": "string" },
+        "categories": { "type": "array" },
+        "classes": { "type": "array" },
+        "todos": { "type": "array" },
+        "clients": { "type": "array" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["userName", "userNumber"]
+    }
+  },
+  "firestore": {
+    "/workspaces/{workspaceId}": {
+      "schema": "Workspace",
+      "description": "The workspace document containing all user states."
+    }
+  }
+}

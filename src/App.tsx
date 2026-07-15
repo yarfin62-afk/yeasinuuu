@@ -4,12 +4,14 @@ import Confetti from 'react-confetti';
 import { 
   PlayCircle, Plus, CheckCircle2, Award, 
   Trash2, Download, Youtube, ListTodo, Users, Search,
-  GraduationCap, BookOpen, UserCircle, Send, LayoutDashboard, BrainCircuit, HardDrive
+  GraduationCap, BookOpen, UserCircle, Send, LayoutDashboard, BrainCircuit, HardDrive,
+  Cloud, CloudOff, RefreshCw, Loader2, Check, Settings
 } from 'lucide-react';
 import YouTube from 'react-youtube';
+import { getWorkspace, saveWorkspace, subscribeToWorkspace } from './lib/firebase';
 
 // Types
-type Category = {
+type Category = { price?: number; bannerUrl?: string; description?: string;
   id: string;
   name: string;
 };
@@ -25,6 +27,8 @@ type ClassItem = {
   completed: boolean;
   order: number;
   isDownloaded?: boolean;
+  tags?: string[];
+  year?: string; price?: number;
 };
 
 type Todo = {
@@ -63,37 +67,200 @@ export default function App() {
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   
   const [categories, setCategories] = useState<Category[]>(() => getInitialState('categories', [
-    { id: 'cat-marketing', name: 'Marketing (Free Course) 🚀' },
-    { id: 'cat-design', name: 'Design (Free Course) 🎨' }
+    { id: 'cat-marketing', name: 'Marketing (Free Course) ��' },
+    { id: 'cat-design', name: 'Design (Free Course) ��' }
   ]));
   
   const [classes, setClasses] = useState<ClassItem[]>(() => getInitialState('classes', [
-    { id: 'c1', categoryId: 'cat-marketing', youtubeUrl: 'https://www.youtube.com/watch?v=b4O8e-28qGk', videoId: 'b4O8e-28qGk', name: 'Digital Marketing 101', description: 'A complete introduction to digital marketing strategies.', duration: 15, completed: false, order: 1 },
-    { id: 'c2', categoryId: 'cat-marketing', youtubeUrl: 'https://www.youtube.com/watch?v=FqjYnoEXRyw', videoId: 'FqjYnoEXRyw', name: 'Advanced SEO Techniques', description: 'Learn how to optimize your content for search engines.', duration: 20, completed: false, order: 2 }
+    { id: 'c1', categoryId: 'cat-marketing', youtubeUrl: 'https://www.youtube.com/watch?v=b4O8e-28qGk', videoId: 'b4O8e-28qGk', name: 'Digital Marketing 101', description: 'A complete introduction to digital marketing strategies.', duration: 15, completed: false, order: 1, year: '2026', tags: ['Marketing', 'Intro'] },
+    { id: 'c2', categoryId: 'cat-marketing', youtubeUrl: 'https://www.youtube.com/watch?v=FqjYnoEXRyw', videoId: 'FqjYnoEXRyw', name: 'Advanced SEO Techniques', description: 'Learn how to optimize your content for search engines.', duration: 20, completed: false, order: 2, year: '2026', tags: ['SEO', 'Google'] }
   ]));
   const [todos, setTodos] = useState<Todo[]>(() => getInitialState('todos', []));
   const [clients, setClients] = useState<ClientNeed[]>(() => getInitialState('clients', []));
   
   const [userName, setUserName] = useState(() => localStorage.getItem('userName') || '');
   const [userNumber, setUserNumber] = useState(() => localStorage.getItem('userNumber') || '');
+  const [creatorName, setCreatorName] = useState(() => localStorage.getItem('creatorName') || '');
   
   const [showConfetti, setShowConfetti] = useState(false);
+  const [certificateData, setCertificateData] = useState<{courseName: string, userName: string, date: string} | null>(null);
   const [showCertificate, setShowCertificate] = useState(false);
   const [activeVideo, setActiveVideo] = useState<string | null>(null);
 
-  // Save to local storage
+  const isAdmin = userName === 'yeasinshah' && userNumber === '556677';
+  const ADMIN_NUMBER = '556677';
+
+  const [purchasedClasses, setPurchasedClasses] = useState<string[]>(() => getInitialState('purchasedClasses', []));
+  const [completedClasses, setCompletedClasses] = useState<string[]>(() => getInitialState('completedClasses', []));
+  const [adminSettings, setAdminSettings] = useState(() => getInitialState('adminSettings', { whatsappNumber: '', bankAccount: '' }));
+
+  // Cloud Sync Status Tracking
+  const [syncStatus, setSyncStatus] = useState<'idle' | 'loading' | 'syncing' | 'synced' | 'error'>('idle');
+  const [isSyncInitialized, setIsSyncInitialized] = useState(false);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+
+  // Firestore Sync Initial Load and Subscription
+  useEffect(() => {
+    if (!userName || !userNumber) {
+      setIsSyncInitialized(false);
+      setSyncStatus('idle');
+      return;
+    }
+
+    let isSubscribed = true;
+    let unsubscribeAdmin: (() => void) | null = null;
+    let unsubscribeUser: (() => void) | null = null;
+
+    const performSync = async () => {
+      setSyncStatus('loading');
+      try {
+        // Fetch User's Data
+        const userData = await getWorkspace(userNumber);
+        
+        if (!isSubscribed) return;
+
+        if (userData) {
+          setTodos(userData.todos || []);
+          setClients(userData.clients || []);
+          setPurchasedClasses(userData.purchasedClasses || []);
+          setCompletedClasses(userData.completedClasses || []);
+          if (isAdmin) {
+             setCategories(userData.categories || []);
+             setClasses(userData.classes || []);
+             setAdminSettings(userData.adminSettings || { whatsappNumber: '', bankAccount: '' });
+          }
+          if (userData.userName && userData.userName !== userName) {
+            setUserName(userData.userName);
+          }
+          setCreatorName(userData.userName || userName);
+        } else {
+          // New User
+          const newUserData: any = {
+            userName,
+            userNumber,
+            todos,
+            clients,
+            purchasedClasses,
+            completedClasses,
+          };
+          if (isAdmin) {
+            newUserData.categories = categories;
+            newUserData.classes = classes;
+            newUserData.adminSettings = adminSettings || { whatsappNumber: "", bankAccount: "" };
+          }
+          await saveWorkspace(userNumber, newUserData);
+          setCreatorName(userName);
+        }
+
+        // Fetch Admin's Data if not Admin
+        if (!isAdmin) {
+          const adminData = await getWorkspace(ADMIN_NUMBER);
+          if (adminData && isSubscribed) {
+            setCategories(adminData.categories || []);
+            setClasses(adminData.classes || []);
+            setAdminSettings(adminData.adminSettings || { whatsappNumber: '', bankAccount: '' });
+          }
+        }
+
+        setLastSyncedAt(new Date().toISOString());
+        setSyncStatus('synced');
+        setIsSyncInitialized(true);
+
+        // Real-time Subscriptions
+        unsubscribeUser = subscribeToWorkspace(userNumber, (freshData) => {
+          if (!isSubscribed) return;
+          setTodos(freshData.todos || []);
+          setClients(freshData.clients || []);
+          setPurchasedClasses(freshData.purchasedClasses || []);
+          setCompletedClasses(freshData.completedClasses || []);
+          if (isAdmin) {
+             setCategories(freshData.categories || []);
+             setClasses(freshData.classes || []);
+             setAdminSettings(freshData.adminSettings || { whatsappNumber: '', bankAccount: '' });
+          }
+          if (freshData.userName) {
+            setUserName(freshData.userName);
+            setCreatorName(freshData.userName);
+          }
+          setLastSyncedAt(freshData.updatedAt || new Date().toISOString());
+          setSyncStatus('synced');
+        });
+
+        if (!isAdmin) {
+          unsubscribeAdmin = subscribeToWorkspace(ADMIN_NUMBER, (freshData) => {
+            if (!isSubscribed) return;
+            setCategories(freshData.categories || []);
+            setClasses(freshData.classes || []);
+            setAdminSettings(freshData.adminSettings || { whatsappNumber: '', bankAccount: '' });
+          });
+        }
+
+      } catch (error) {
+        console.error("Cloud synchronization error:", error);
+        setSyncStatus('error');
+      }
+    };
+
+    performSync();
+
+    return () => {
+      isSubscribed = false;
+      if (unsubscribeUser) unsubscribeUser();
+      if (unsubscribeAdmin) unsubscribeAdmin();
+    };
+  }, [userName, userNumber, isAdmin]);
+
+  // Save to local storage for offline support
   useEffect(() => {
     localStorage.setItem('categories', JSON.stringify(categories));
     localStorage.setItem('classes', JSON.stringify(classes));
     localStorage.setItem('todos', JSON.stringify(todos));
     localStorage.setItem('clients', JSON.stringify(clients));
+    localStorage.setItem('purchasedClasses', JSON.stringify(purchasedClasses));
+    localStorage.setItem('completedClasses', JSON.stringify(completedClasses));
+    localStorage.setItem('adminSettings', JSON.stringify(adminSettings));
     localStorage.setItem('userName', userName);
     localStorage.setItem('userNumber', userNumber);
-  }, [categories, classes, todos, clients, userName, userNumber]);
+    localStorage.setItem('creatorName', creatorName);
+  }, [categories, classes, todos, clients, purchasedClasses, completedClasses, adminSettings, userName, userNumber, creatorName]);
+
+  // Continuous Auto-Save to Firestore when states change (Debounced)
+  useEffect(() => {
+    if (!isSyncInitialized || !userName || !userNumber) return;
+
+    const saveTimeout = setTimeout(async () => {
+      setSyncStatus('syncing');
+      try {
+        const payload: any = {
+          userName,
+          userNumber,
+          todos,
+          clients,
+          purchasedClasses,
+          completedClasses
+        };
+        if (isAdmin) {
+          payload.categories = categories;
+          payload.classes = classes;
+          payload.adminSettings = adminSettings || { whatsappNumber: "", bankAccount: "" };
+        }
+        await saveWorkspace(userNumber, payload);
+        
+        setSyncStatus('synced');
+        setLastSyncedAt(new Date().toISOString());
+      } catch (error) {
+        console.error("Auto-save to cloud failed:", error);
+        setSyncStatus('error');
+      }
+    }, 1500); // 1.5s debounce
+
+    return () => clearTimeout(saveTimeout);
+  }, [categories, classes, todos, clients, purchasedClasses, completedClasses, adminSettings, isSyncInitialized, userName, userNumber, isAdmin]);
+
 
   const handleCompleteAll = () => {
-    const updatedClasses = classes.map(c => ({ ...c, completed: true }));
-    setClasses(updatedClasses);
+    const allClassIds = classes.map(c => c.id);
+    setCompletedClasses(allClassIds);
     setShowConfetti(true);
     setTimeout(() => {
       setShowCertificate(true);
@@ -105,7 +272,8 @@ export default function App() {
     const headers = ['Category,Name,Description,Duration,Completed,URL'];
     const rows = classes.map(c => {
       const cat = categories.find(cat => cat.id === c.categoryId)?.name || 'Unknown';
-      return `"${cat}","${c.name}","${c.description}",${c.duration},${c.completed},"${c.youtubeUrl}"`;
+      const isCompleted = completedClasses.includes(c.id);
+      return `"${cat}","${c.name}","${c.description}",${c.duration},${isCompleted},"${c.youtubeUrl}"`;
     });
     
     const csvContent = "data:text/csv;charset=utf-8," + headers.concat(rows).join("\n");
@@ -131,7 +299,7 @@ export default function App() {
 
   const resetAll = () => {
     localStorage.clear();
-    setCategories([{ id: 'cat-marketing', name: 'Marketing (Free Course) 🚀' }, { id: 'cat-design', name: 'Design (Free Course) 🎨' }]);
+    setCategories([{ id: 'cat-marketing', name: 'Marketing (Free Course) ��' }, { id: 'cat-design', name: 'Design (Free Course) ��' }]);
     setClasses([]);
     setTodos([]);
     setClients([]);
@@ -146,7 +314,7 @@ export default function App() {
         <div className="absolute top-0 inset-x-0 h-64 bg-indigo-600 rounded-b-[40%] shadow-lg"></div>
         <div className="bg-white p-10 rounded-3xl shadow-xl w-full max-w-md relative z-10 border border-slate-100">
           <div className="flex justify-center mb-6">
-            <div className="w-16 h-16 bg-indigo-600 rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-600/30">
+            <div className="w-16 h-16 bg-indigo-600 rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-600/30 animate-bounce">
               <GraduationCap size={36} className="text-white" />
             </div>
           </div>
@@ -155,7 +323,7 @@ export default function App() {
           
           <div className="space-y-6">
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-2">Full Name</label>
+              <label className="block text-sm font-bold text-slate-700 mb-2">Full Name (পূর্ণ নাম)</label>
               <input 
                 type="text" 
                 value={loginName}
@@ -165,28 +333,70 @@ export default function App() {
               />
             </div>
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-2">Identity / Registration Number</label>
+              <label className="block text-sm font-bold text-slate-700 mb-2">Identity / Registration Number (রেজিস্ট্রেশন নম্বর)</label>
               <input 
                 type="text" 
                 value={loginNumber}
                 onChange={e => setLoginNumber(e.target.value)}
                 placeholder="e.g. ID-123456"
                 className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium"
+                onKeyDown={e => {
+                  if (e.key === 'Enter' && loginName.trim() && loginNumber.trim()) {
+                    setUserName(loginName.trim());
+                    setUserNumber(loginNumber.trim());
+                    setActiveTab('dashboard');
+                  }
+                }}
               />
             </div>
             <button 
               onClick={() => {
                 if (loginName.trim() && loginNumber.trim()) {
                   setUserName(loginName.trim());
-                  setUserNumber(loginNumber.trim());
+                    setUserNumber(loginNumber.trim());
+                    setActiveTab('dashboard');
                 } else {
                   alert("Both Name and Identity Number are required to enter the class.");
                 }
               }}
-              className="w-full py-3 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-600/20"
+              className="w-full py-3 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-600/20 cursor-pointer flex items-center justify-center gap-2"
             >
               Enter Academy
             </button>
+            <div className="bg-slate-50 border border-slate-100 p-4 rounded-xl text-xs text-slate-500 space-y-2 leading-relaxed">
+              <p className="font-bold text-slate-700 flex items-center gap-1.5">
+                <Cloud size={12} className="text-indigo-600 animate-pulse" />
+                Multi-Device Synchronization (মাল্টি-ডিভাইস সিঙ্ক)
+              </p>
+              <p>
+                <strong>Students / Users:</strong> Log in with the registration number assigned by your course owner to instantly download and view all classes.
+              </p>
+              <p>
+                <strong>কোর্স শিক্ষার্থী:</strong> শিক্ষক/কোর্সের মালিকের দেওয়া রেজিস্ট্রেশন নম্বর দিয়ে প্রবেশ করুন, তার যুক্ত করা সকল কোর্স ও ক্লাস স্বয়ংক্রিয়ভাবে লোড হয়ে যাবে।
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (isLoggedIn && !isSyncInitialized) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 relative overflow-hidden">
+        <div className="absolute top-0 inset-x-0 h-64 bg-indigo-600 rounded-b-[40%] shadow-lg"></div>
+        <div className="bg-white p-10 rounded-3xl shadow-xl w-full max-w-md relative z-10 border border-slate-100 text-center flex flex-col items-center">
+          <div className="flex justify-center mb-6">
+            <motion.div 
+              animate={{ rotate: 360 }}
+              transition={{ repeat: Infinity, duration: 1.5, ease: "linear" }}
+              className="w-16 h-16 border-4 border-indigo-600 border-t-transparent rounded-full flex items-center justify-center shadow-lg"
+            />
+          </div>
+          <h2 className="text-2xl font-bold text-slate-800 mb-2">Connecting to SkillVault Cloud...</h2>
+          <p className="text-slate-500 text-sm mb-4">Retrieving your synchronized courses, class schedules, and tasks.</p>
+          <div className="text-xs text-indigo-600 font-bold bg-indigo-50 py-1.5 px-3 rounded-full inline-block">
+            User: {userNumber}
           </div>
         </div>
       </div>
@@ -207,63 +417,102 @@ export default function App() {
           <span className="text-xl font-extrabold tracking-tight text-slate-900">SkillVault</span>
         </div>
         
-        <div className="relative">
-          <button 
-            onClick={() => { setMenuOpen(!menuOpen); setShowResetConfirm(false); }} 
-            className="flex items-center gap-2 px-4 py-2 hover:bg-slate-100 rounded-full transition-colors"
-          >
-            <div className="w-8 h-8 bg-indigo-100 text-indigo-700 rounded-full flex items-center justify-center font-bold text-sm">
-              {userName.charAt(0).toUpperCase()}
-            </div>
-            <span className="font-bold text-sm hidden sm:block text-slate-700">Options</span>
-            <div className="flex gap-1">
-               <span className="w-1.5 h-1.5 bg-slate-400 rounded-full"></span>
-               <span className="w-1.5 h-1.5 bg-slate-400 rounded-full"></span>
-               <span className="w-1.5 h-1.5 bg-slate-400 rounded-full"></span>
-            </div>
-          </button>
-          
-          <AnimatePresence>
-            {menuOpen && (
-              <motion.div 
-                initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                className="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-slate-100 overflow-hidden flex flex-col py-2 z-50 origin-top-right"
-              >
-                <div className="px-4 py-3 border-b border-slate-100 mb-2">
-                  <div className="font-bold text-slate-800 truncate">{userName}</div>
-                  <div className="text-xs text-slate-500 truncate">{userNumber}</div>
-                </div>
-                
-                <MenuButton active={activeTab === 'dashboard'} onClick={() => { setActiveTab('dashboard'); setMenuOpen(false); }} icon={<LayoutDashboard size={18}/>}>Dashboard</MenuButton>
-                <MenuButton active={activeTab === 'courses'} onClick={() => { setActiveTab('courses'); setMenuOpen(false); }} icon={<BookOpen size={18}/>}>Courses</MenuButton>
-                {activeTab === 'classroom' && (
-                  <MenuButton active={true} onClick={() => setMenuOpen(false)} icon={<Youtube size={18}/>}>Classroom</MenuButton>
-                )}
-                <MenuButton active={activeTab === 'downloads'} onClick={() => { setActiveTab('downloads'); setMenuOpen(false); }} icon={<HardDrive size={18}/>}>Downloads</MenuButton>
-                <MenuButton active={activeTab === 'todos'} onClick={() => { setActiveTab('todos'); setMenuOpen(false); }} icon={<CheckCircle2 size={18}/>}>Tasks</MenuButton>
-                <MenuButton active={activeTab === 'clients'} onClick={() => { setActiveTab('clients'); setMenuOpen(false); }} icon={<Users size={18}/>}>Clients</MenuButton>
-                <MenuButton active={activeTab === 'profile'} onClick={() => { setActiveTab('profile'); setMenuOpen(false); }} icon={<UserCircle size={18}/>}>Profile Settings</MenuButton>
-                
-                <div className="border-t border-slate-100 mt-2 pt-2">
-                  {!showResetConfirm ? (
-                    <button onClick={() => setShowResetConfirm(true)} className="w-full px-4 py-2 text-left text-sm font-bold text-slate-500 hover:bg-slate-50 flex items-center gap-2 transition-colors">
-                      <Trash2 size={16} /> Reset App Data
-                    </button>
-                  ) : (
-                    <div className="px-4 py-2 flex flex-col gap-2">
-                      <span className="text-xs font-bold text-red-500">Are you sure?</span>
-                      <div className="flex gap-2">
-                        <button onClick={() => { resetAll(); setShowResetConfirm(false); setMenuOpen(false); }} className="flex-1 text-center py-1 text-xs font-bold bg-red-100 text-red-600 rounded">Yes</button>
-                        <button onClick={() => setShowResetConfirm(false)} className="flex-1 text-center py-1 text-xs font-bold bg-slate-100 text-slate-600 rounded">No</button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </motion.div>
+        <div className="flex items-center gap-4">
+          {/* Real-time Cloud Sync Badge */}
+          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-50 border border-slate-100 text-xs font-bold select-none">
+            {syncStatus === 'loading' || syncStatus === 'syncing' ? (
+              <>
+                <Loader2 size={13} className="text-indigo-600 animate-spin animate-duration-1000" />
+                <span className="text-indigo-600 hidden md:inline">Syncing to Cloud...</span>
+              </>
+            ) : syncStatus === 'error' ? (
+              <>
+                <CloudOff size={13} className="text-red-500" />
+                <span className="text-red-500 hidden md:inline">Cloud Offline</span>
+              </>
+            ) : (
+              <>
+                <Cloud size={13} className="text-green-500" />
+                <span className="text-green-600 hidden md:inline">Synced</span>
+              </>
             )}
-          </AnimatePresence>
+          </div>
+
+          <div className="relative">
+            <button 
+              onClick={() => { setMenuOpen(!menuOpen); setShowResetConfirm(false); }} 
+              className="flex items-center gap-2 px-4 py-2 hover:bg-slate-100 rounded-full transition-colors cursor-pointer"
+            >
+              <div className="w-8 h-8 bg-indigo-100 text-indigo-700 rounded-full flex items-center justify-center font-bold text-sm">
+                {userName.charAt(0).toUpperCase()}
+              </div>
+              <span className="font-bold text-sm hidden sm:block text-slate-700">Options</span>
+              <div className="flex gap-1">
+                 <span className="w-1.5 h-1.5 bg-slate-400 rounded-full"></span>
+                 <span className="w-1.5 h-1.5 bg-slate-400 rounded-full"></span>
+                 <span className="w-1.5 h-1.5 bg-slate-400 rounded-full"></span>
+              </div>
+            </button>
+            
+            <AnimatePresence>
+              {menuOpen && (
+                <motion.div 
+                  initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                  className="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-slate-100 overflow-hidden flex flex-col py-2 z-50 origin-top-right"
+                >
+                  <div className="px-4 py-3 border-b border-slate-100 mb-2">
+                    <div className="font-bold text-slate-800 truncate">{userName}</div>
+                    <div className="text-xs text-slate-500 truncate">ID: {userNumber}</div>
+                  </div>
+                  
+                  <MenuButton active={activeTab === 'dashboard'} onClick={() => { setActiveTab('dashboard'); setMenuOpen(false); }} icon={<LayoutDashboard size={18}/>}>Dashboard</MenuButton>
+                  <MenuButton active={activeTab === 'courses'} onClick={() => { setActiveTab('courses'); setMenuOpen(false); }} icon={<BookOpen size={18}/>}>Courses</MenuButton>
+                  {activeTab === 'classroom' && (
+                    <MenuButton active={true} onClick={() => setMenuOpen(false)} icon={<Youtube size={18}/>}>Classroom</MenuButton>
+                  )}
+                  <MenuButton active={activeTab === 'downloads'} onClick={() => { setActiveTab('downloads'); setMenuOpen(false); }} icon={<HardDrive size={18}/>}>Downloads</MenuButton>
+                  <MenuButton active={activeTab === 'todos'} onClick={() => { setActiveTab('todos'); setMenuOpen(false); }} icon={<CheckCircle2 size={18}/>}>Goals</MenuButton>
+                  {isAdmin && (
+                    <MenuButton active={activeTab === 'clients'} onClick={() => { setActiveTab('clients'); setMenuOpen(false); }} icon={<Users size={18}/>}>User Access</MenuButton>
+                  )}
+                  <MenuButton active={activeTab === 'profile'} onClick={() => { setActiveTab('profile'); setMenuOpen(false); }} icon={<UserCircle size={18}/>}>Profile Settings</MenuButton>
+                  
+                  <div className="border-t border-slate-100 mt-2 pt-2">
+                    <button 
+                      onClick={() => {
+                        // Secure Log Out / Switch User
+                        setUserName('');
+                        setUserNumber('');
+                        setIsSyncInitialized(false);
+                        localStorage.removeItem('userName');
+                        localStorage.removeItem('userNumber');
+                        setMenuOpen(false);
+                      }} 
+                      className="w-full px-4 py-2 text-left text-sm font-bold text-slate-500 hover:bg-slate-50 hover:text-indigo-600 flex items-center gap-2 transition-colors cursor-pointer"
+                    >
+                      <Users size={16} /> Switch User / Log Out
+                    </button>
+
+                    {!showResetConfirm ? (
+                      <button onClick={() => setShowResetConfirm(true)} className="w-full px-4 py-2 text-left text-sm font-bold text-slate-400 hover:bg-slate-50 hover:text-red-600 flex items-center gap-2 transition-colors">
+                        <Trash2 size={16} /> Reset App Data
+                      </button>
+                    ) : (
+                      <div className="px-4 py-2 flex flex-col gap-2 bg-red-50/50">
+                        <span className="text-xs font-bold text-red-500">Reset local cache?</span>
+                        <div className="flex gap-2">
+                          <button onClick={() => { resetAll(); setShowResetConfirm(false); setMenuOpen(false); }} className="flex-1 text-center py-1 text-xs font-bold bg-red-100 text-red-600 rounded">Yes</button>
+                          <button onClick={() => setShowResetConfirm(false)} className="flex-1 text-center py-1 text-xs font-bold bg-slate-100 text-slate-600 rounded">No</button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
         </div>
       </header>
 
@@ -275,10 +524,11 @@ export default function App() {
               key="dashboard"
               classes={classes} 
               categories={categories}
+              completedClasses={completedClasses}
               onCompleteAll={handleCompleteAll}
               onPlay={playVideo}
               downloadCSV={downloadCSV}
-              onViewCertificate={() => setShowCertificate(true)}
+              onViewCertificate={(courseName: string) => { setCertificateData({ courseName: typeof courseName === 'string' ? courseName : 'SkillVault AI Masterclass', userName: userName, date: new Date().toLocaleDateString() }); setShowCertificate(true); }}
             />
           )}
           {activeTab === 'courses' && (
@@ -288,6 +538,10 @@ export default function App() {
               setCategories={setCategories} 
               classes={classes}
               setClasses={setClasses}
+              purchasedClasses={purchasedClasses}
+              completedClasses={completedClasses}
+              isAdmin={isAdmin}
+              adminSettings={adminSettings}
               onPlay={playVideo}
             />
           )}
@@ -298,6 +552,11 @@ export default function App() {
               classes={classes}
               setClasses={setClasses}
               categories={categories}
+              completedClasses={completedClasses}
+              setCompletedClasses={setCompletedClasses}
+              purchasedClasses={purchasedClasses}
+              isAdmin={isAdmin}
+              adminSettings={adminSettings}
               onBack={() => {
                  setActiveTab('courses');
                  setActiveVideo(null);
@@ -320,11 +579,10 @@ export default function App() {
               setTodos={setTodos} 
             />
           )}
-          {activeTab === 'clients' && (
-            <ClientsView 
+          {activeTab === 'clients' && isAdmin && (
+            <AccessManagementView
               key="clients"
-              clients={clients} 
-              setClients={setClients} 
+              categories={categories} 
             />
           )}
           {activeTab === 'profile' && (
@@ -334,6 +592,11 @@ export default function App() {
               setUserName={setUserName}
               userNumber={userNumber}
               setUserNumber={setUserNumber}
+              syncStatus={syncStatus}
+              lastSyncedAt={lastSyncedAt}
+              isAdmin={isAdmin}
+              adminSettings={adminSettings}
+              setAdminSettings={setAdminSettings}
             />
           )}
         </AnimatePresence>
@@ -341,52 +604,61 @@ export default function App() {
 
       {/* Certificate Modal */}
       <AnimatePresence>
+
         {showCertificate && (() => {
-          const total = classes.length;
-          const completed = classes.filter(c => c.completed).length;
-          const isComplete = total > 0 && completed === total;
           return (
-          <motion.div 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/60 flex items-center justify-center z-[100] p-4 backdrop-blur-sm"
-          >
             <motion.div 
-              initial={{ scale: 0.8, y: 50 }}
-              animate={{ scale: 1, y: 0 }}
-              className="bg-white rounded-2xl p-10 max-w-2xl w-full shadow-2xl relative border-[12px] border-slate-900"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/90 backdrop-blur-sm"
             >
-              <button 
-                onClick={() => setShowCertificate(false)}
-                className="absolute top-4 right-4 text-slate-400 hover:text-slate-800 bg-slate-100 p-2 rounded-full"
+              <motion.div 
+                initial={{ scale: 0.9, y: 20 }}
+                animate={{ scale: 1, y: 0 }}
+                className="bg-white rounded-xl w-full max-w-4xl shadow-2xl relative overflow-hidden"
               >
-                ✕
-              </button>
-              <div className="text-center space-y-6">
-                <Award className="w-24 h-24 text-yellow-500 mx-auto" />
-                <h2 className="text-4xl font-serif text-slate-900 font-bold">
-                  {isComplete ? "Certificate of Completion" : "Certificate of Participation"}
-                </h2>
-                <p className="text-xl text-slate-600 italic">
-                  {isComplete 
-                    ? "This certifies that you have successfully completed all your scheduled classes on SkillVault AI." 
-                    : "This certifies that you are actively learning and participating in classes on SkillVault AI."}
-                </p>
-                <div className="pt-12 mt-8 flex justify-between items-end px-12">
-                  <div className="text-left w-40">
-                    <div className="border-b-2 border-slate-900 pb-2 mb-2 font-serif text-xl">{userName || "Your Name"}</div>
-                    <div className="text-xs text-slate-500 font-bold uppercase tracking-wider">Student Name</div>
-                  </div>
-                  <div className="text-right w-40">
-                    <div className="border-b-2 border-slate-900 pb-2 mb-2 font-serif text-xl">{new Date().toLocaleDateString()}</div>
-                    <div className="text-xs text-slate-500 font-bold uppercase tracking-wider">Date Issued</div>
+                <button 
+                  onClick={() => setShowCertificate(false)}
+                  className="absolute top-4 right-4 text-slate-400 hover:text-slate-800 bg-slate-100 p-2 rounded-full z-20"
+                >
+                  ✕
+                </button>
+                
+                <div className="p-8 md:p-12 border-[12px] md:border-[20px] border-slate-900 bg-amber-50/30 w-full text-center relative overflow-hidden min-h-[500px] flex flex-col items-center justify-center">
+                  {/* Decorative elements */}
+                  <div className="absolute top-0 left-0 w-32 h-32 border-b-[8px] border-r-[8px] border-indigo-900 rounded-br-full opacity-10"></div>
+                  <div className="absolute bottom-0 right-0 w-32 h-32 border-t-[8px] border-l-[8px] border-indigo-900 rounded-tl-full opacity-10"></div>
+                  
+                  <Award className="w-16 h-16 text-indigo-600 mb-6" />
+                  <h2 className="text-3xl md:text-5xl font-serif text-slate-900 font-extrabold uppercase tracking-widest mb-2">Certificate</h2>
+                  <h3 className="text-lg md:text-xl font-serif text-slate-600 uppercase tracking-widest mb-8">of Completion</h3>
+                  
+                  <p className="text-xs md:text-sm text-slate-500 uppercase tracking-widest mb-4">This is proudly presented to</p>
+                  <h1 className="text-2xl md:text-4xl font-serif text-indigo-900 font-bold mb-4 border-b-2 border-indigo-200 pb-2 inline-block px-12">{certificateData?.userName || userName}</h1>
+                  
+                  <p className="text-xs md:text-sm text-slate-500 uppercase tracking-widest mb-4 mt-6">For successfully completing the course</p>
+                  <h2 className="text-xl md:text-2xl font-serif text-slate-800 font-bold mb-12 max-w-2xl">{certificateData?.courseName || "The Complete Masterclass"}</h2>
+                  
+                  <div className="flex flex-col md:flex-row justify-between items-center md:items-end w-full px-4 md:px-12 mt-8 gap-8 md:gap-0">
+                     <div className="text-center border-t border-slate-300 pt-2 w-48 order-2 md:order-1">
+                       <p className="font-serif text-slate-800 font-bold">{certificateData?.date || new Date().toLocaleDateString()}</p>
+                       <p className="text-xs text-slate-500 uppercase mt-1">Date</p>
+                     </div>
+                     <div className="w-24 h-24 rounded-full border-4 border-yellow-500 flex items-center justify-center relative order-1 md:order-2 shadow-lg">
+                        <div className="absolute inset-0 bg-yellow-50 rounded-full opacity-90"></div>
+                        <Award className="text-yellow-600 w-10 h-10 relative z-10" />
+                     </div>
+                     <div className="text-center border-t border-slate-300 pt-2 w-48 order-3">
+                       <p className="font-serif text-slate-800 font-bold italic text-lg">{creatorName || 'Instructor'}</p>
+                       <p className="text-xs text-slate-500 uppercase mt-1">Authorized Signature</p>
+                     </div>
                   </div>
                 </div>
-              </div>
+              </motion.div>
             </motion.div>
-          </motion.div>
-        )})()}
+          );
+        })}
       </AnimatePresence>
     </div>
   );
@@ -410,16 +682,26 @@ function MenuButton({ active, onClick, children, icon }: any) {
 
 // --- Views ---
 
-function DashboardView({ classes, categories, onCompleteAll, onPlay, downloadCSV, onViewCertificate }: any) {
+function DashboardView({ classes, categories, completedClasses, onCompleteAll, onPlay, downloadCSV, onViewCertificate }: any) {
+  const [searchQuery, setSearchQuery] = useState('');
+
   const totalClasses = classes.length;
-  const completedClasses = classes.filter((c: any) => c.completed).length;
-  const progress = totalClasses === 0 ? 0 : Math.round((completedClasses / totalClasses) * 100);
+  const completedCount = classes.filter((c: any) => completedClasses.includes(c.id)).length;
+  const progress = totalClasses === 0 ? 0 : Math.round((completedCount / totalClasses) * 100);
 
   const sortedClasses = [...classes].sort((a: any, b: any) => {
     if (a.categoryId !== b.categoryId) return a.categoryId.localeCompare(b.categoryId);
     return (a.order || 0) - (b.order || 0);
   });
-  const upNext = sortedClasses.find(c => !c.completed);
+  const upNext = sortedClasses.find(c => !completedClasses.includes(c.id));
+
+  const searchResults = searchQuery.trim() === '' ? [] : classes.filter((c: any) => {
+    const nameMatch = c.name.toLowerCase().includes(searchQuery.toLowerCase());
+    const descMatch = c.description.toLowerCase().includes(searchQuery.toLowerCase());
+    const yearMatch = c.year && c.year.toLowerCase().includes(searchQuery.toLowerCase());
+    const tagsMatch = c.tags && c.tags.some((t: string) => t.toLowerCase().includes(searchQuery.toLowerCase()));
+    return nameMatch || descMatch || yearMatch || tagsMatch;
+  });
 
   return (
     <motion.div 
@@ -430,7 +712,7 @@ function DashboardView({ classes, categories, onCompleteAll, onPlay, downloadCSV
     >
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-4">
         <div>
-          <h1 className="text-4xl font-extrabold tracking-tight text-slate-900">Academic Overview 🎓</h1>
+          <h1 className="text-4xl font-extrabold tracking-tight text-slate-900">Academic Overview ��</h1>
           <p className="text-slate-500 mt-2 font-medium">Your personal learning trajectory and progress.</p>
         </div>
         <div className="flex gap-3 mt-4 md:mt-0">
@@ -441,7 +723,7 @@ function DashboardView({ classes, categories, onCompleteAll, onPlay, downloadCSV
             <Download size={16} /> Export Data
           </button>
           <button 
-            onClick={onViewCertificate}
+            onClick={() => onViewCertificate('SkillVault AI Masterclass')}
             className="flex items-center gap-2 px-4 py-2 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg font-bold transition-colors shadow-sm"
           >
             <Award size={16} /> Certificate
@@ -449,11 +731,125 @@ function DashboardView({ classes, categories, onCompleteAll, onPlay, downloadCSV
         </div>
       </div>
 
+      {/* Dynamic Search Bar */}
+      <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+        <div className="relative">
+          <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400" size={20} />
+          <input 
+            type="text" 
+            value={searchQuery}
+            onChange={e => setSearchQuery(e.target.value)}
+            placeholder="Search courses and classes by name, year, or tags... (যেমন: Digital, 2026, Marketing)"
+            className="w-full pl-12 pr-4 py-4 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium text-slate-700 placeholder-slate-400 text-sm md:text-base"
+          />
+          {searchQuery && (
+            <button 
+              onClick={() => setSearchQuery('')}
+              className="absolute right-4 top-1/2 transform -translate-y-1/2 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-500 px-2.5 py-1.5 rounded-lg transition-colors"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+
+        {searchQuery.trim() !== '' && (
+          <motion.div 
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mt-6 pt-6 border-t border-slate-100 space-y-4"
+          >
+            <div className="flex justify-between items-center">
+              <h3 className="text-lg font-bold text-slate-800">
+                Search Results ({searchResults.length} matches)
+              </h3>
+              <span className="text-xs font-semibold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full uppercase">Academic Filter</span>
+            </div>
+
+            {searchResults.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {searchResults.map((c: any) => {
+                  const category = categories.find((cat: any) => cat.id === c.categoryId);
+                  return (
+                    <div 
+                      key={c.id} 
+                      className="bg-slate-50 hover:bg-white p-4 rounded-xl border border-slate-200 hover:border-indigo-300 transition-all flex items-center justify-between group shadow-sm hover:shadow-md"
+                    >
+                      <div className="flex-1 min-w-0 pr-4">
+                        <div className="flex items-center gap-2 flex-wrap mb-1">
+                          <span className="text-[10px] font-bold text-indigo-600 bg-indigo-100 px-2 py-0.5 rounded uppercase tracking-wider">
+                            {category?.name || 'Class'}
+                          </span>
+                          {c.year && (
+                            <span className="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded uppercase tracking-wider">
+                              Year: {c.year}
+                            </span>
+                          )}
+                        </div>
+                        <h4 className="font-bold text-slate-800 text-sm md:text-base truncate group-hover:text-indigo-900 transition-colors">
+                          {c.name}
+                        </h4>
+                        <p className="text-xs text-slate-500 line-clamp-1 mt-1">
+                          {c.description}
+                        </p>
+                      </div>
+                      <button 
+                        onClick={() => onPlay(c.id)}
+                        className="w-10 h-10 rounded-full bg-indigo-600 text-white flex items-center justify-center hover:bg-indigo-700 transition-all flex-shrink-0 shadow-sm group-hover:scale-105"
+                      >
+                        <PlayCircle size={18} />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="py-8 text-center text-slate-400 font-medium">
+                No matching classes found. Try typing a year (e.g. &quot;2026&quot;) or a specific topic.
+              </div>
+            )}
+          </motion.div>
+        )}
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Progress Card */}
+        {/* Completed Courses Certificates */}
+        {(() => {
+           const completedCats = categories.filter((cat: any) => {
+             const catClasses = classes.filter((c: any) => c.categoryId === cat.id);
+             if (catClasses.length === 0) return false;
+             return catClasses.every((c: any) => completedClasses.includes(c.id));
+           });
+           if (completedCats.length > 0) {
+             return (
+               <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 mb-8 w-full md:col-span-3">
+                 <h3 className="font-bold text-slate-800 mb-4 flex items-center gap-2">
+                   <Award className="text-yellow-500" /> Your Certificates
+                 </h3>
+                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                   {completedCats.map((cat: any) => (
+                     <div key={cat.id} className="flex items-center justify-between p-4 border border-slate-200 rounded-xl bg-slate-50 hover:bg-indigo-50/50 transition-colors">
+                       <div className="flex items-center gap-3 min-w-0">
+                         <div className="w-10 h-10 bg-yellow-100 text-yellow-600 rounded-full flex items-center justify-center flex-shrink-0">
+                           <Award size={18} />
+                         </div>
+                         <span className="font-bold text-slate-700 truncate">{cat.name}</span>
+                       </div>
+                       <button onClick={() => onViewCertificate(cat.name)} className="text-sm font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 whitespace-nowrap px-3 py-1.5 bg-indigo-100/50 rounded-lg">
+                         <Award size={14} /> View Certificate
+                       </button>
+                     </div>
+                   ))}
+                 </div>
+               </div>
+             );
+           }
+           return null;
+        })()}
+
+      {/* Progress Card */}
         <div className="md:col-span-2 bg-white rounded-2xl p-8 shadow-sm border border-slate-100 flex flex-col justify-center">
           <div className="flex justify-between items-end mb-4">
-            <h2 className="text-2xl font-bold text-slate-800">Curriculum Progress 🚀</h2>
+            <h2 className="text-2xl font-bold text-slate-800">Curriculum Progress ��</h2>
             <span className="text-5xl font-black text-indigo-600">{progress}%</span>
           </div>
           <div className="h-4 bg-slate-100 rounded-full overflow-hidden mb-6">
@@ -465,7 +861,7 @@ function DashboardView({ classes, categories, onCompleteAll, onPlay, downloadCSV
             />
           </div>
           <div className="flex justify-between items-center pt-6 border-t border-slate-100 text-sm">
-            <span className="text-slate-500 font-medium">{completedClasses} of {totalClasses} classes completed</span>
+            <span className="text-slate-500 font-medium">{completedCount} of {totalClasses} classes completed</span>
             <button 
               onClick={onCompleteAll}
               className="text-green-600 font-bold hover:text-green-700 transition-colors flex items-center gap-1"
@@ -485,7 +881,7 @@ function DashboardView({ classes, categories, onCompleteAll, onPlay, downloadCSV
                 <p className="text-indigo-200 text-sm line-clamp-2">{upNext.description}</p>
               </>
             ) : (
-              <h3 className="text-2xl font-bold leading-tight mb-2">No pending classes 🎉</h3>
+              <h3 className="text-2xl font-bold leading-tight mb-2">No pending classes ��</h3>
             )}
           </div>
           <div className="mt-6">
@@ -509,7 +905,7 @@ function DashboardView({ classes, categories, onCompleteAll, onPlay, downloadCSV
         <div className="absolute left-1/2 top-0 bottom-0 w-1 bg-indigo-100 transform -translate-x-1/2 z-0 hidden md:block rounded-full"></div>
         <div className="text-center mb-12 relative z-10">
           <h3 className="text-3xl font-extrabold text-slate-800 inline-block bg-slate-50 px-6 rounded-full shadow-sm border border-slate-200 py-2">
-            Learning Journey 🗺️
+            Learning Journey ��️
           </h3>
         </div>
         
@@ -517,8 +913,8 @@ function DashboardView({ classes, categories, onCompleteAll, onPlay, downloadCSV
           <AnimatePresence>
             {categories.map((cat: any, idx: number) => {
               const catClasses = classes.filter((c: any) => c.categoryId === cat.id);
-              const completedCount = catClasses.filter((c: any) => c.completed).length;
-              const isAllCompleted = catClasses.length > 0 && completedCount === catClasses.length;
+              const completedCatCount = catClasses.filter((c: any) => completedClasses.includes(c.id)).length;
+              const isAllCompleted = catClasses.length > 0 && completedCatCount === catClasses.length;
               const isEven = idx % 2 === 0;
               return (
                 <motion.div 
@@ -554,26 +950,29 @@ function DashboardView({ classes, categories, onCompleteAll, onPlay, downloadCSV
                      >
                        <div className="flex justify-between items-start">
                           <h4 className={`font-bold text-xl ${isAllCompleted ? 'text-slate-600' : 'text-slate-800'}`}>{cat.name}</h4>
-                          <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">{completedCount} / {catClasses.length} Completed</span>
+                          <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">{completedCatCount} / {catClasses.length} Completed</span>
                        </div>
                        
                        {catClasses.length > 0 ? (
                          <div className="space-y-3 mt-2">
-                           {catClasses.map((c: any) => (
-                             <div key={c.id} className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-100 group">
-                               <div className="flex items-center gap-3 overflow-hidden">
-                                 {c.completed ? (
-                                   <CheckCircle2 size={16} className="text-green-500 flex-shrink-0" />
-                                 ) : (
-                                   <div className="w-4 h-4 rounded-full border-2 border-slate-300 flex-shrink-0" />
-                                 )}
-                                 <span className={`text-sm truncate ${c.completed ? 'text-slate-400 line-through' : 'text-slate-700 font-medium'}`}>{c.name}</span>
+                           {catClasses.map((c: any) => {
+                             const isCompleted = completedClasses.includes(c.id);
+                             return (
+                               <div key={c.id} className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-100 group">
+                                 <div className="flex items-center gap-3 overflow-hidden">
+                                   {isCompleted ? (
+                                     <CheckCircle2 size={16} className="text-green-500 flex-shrink-0" />
+                                   ) : (
+                                     <div className="w-4 h-4 rounded-full border-2 border-slate-300 flex-shrink-0" />
+                                   )}
+                                   <span className={`text-sm truncate ${isCompleted ? 'text-slate-400 line-through' : 'text-slate-700 font-medium'}`}>{c.name}</span>
+                                 </div>
+                                 <button onClick={() => onPlay(c.id)} className="opacity-0 group-hover:opacity-100 w-8 h-8 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center flex-shrink-0 hover:bg-indigo-600 hover:text-white transition-all shadow-sm">
+                                    <PlayCircle size={14} />
+                                 </button>
                                </div>
-                               <button onClick={() => onPlay(c.id)} className="opacity-0 group-hover:opacity-100 w-8 h-8 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center flex-shrink-0 hover:bg-indigo-600 hover:text-white transition-all shadow-sm">
-                                  <PlayCircle size={14} />
-                               </button>
-                             </div>
-                           ))}
+                             );
+                           })}
                          </div>
                        ) : (
                          <div className="text-sm text-slate-400 italic py-4 text-center border border-dashed rounded-xl mt-2 border-slate-200">
@@ -606,23 +1005,44 @@ function DashboardView({ classes, categories, onCompleteAll, onPlay, downloadCSV
   );
 }
 
-function CoursesView({ categories, setCategories, classes, setClasses, onPlay }: any) {
-  const [newCat, setNewCat] = useState('');
+function CoursesView({ categories, setCategories, classes, setClasses, purchasedClasses, completedClasses, isAdmin, adminSettings, onPlay }: any) {
+  const [newCatName, setNewCatName] = useState('');
+  const [newCatPrice, setNewCatPrice] = useState('');
+  const [newCatBanner, setNewCatBanner] = useState('');
+  const [newCatDesc, setNewCatDesc] = useState('');
   const [selectedCatId, setSelectedCatId] = useState(categories.length > 0 ? categories[0].id : null);
   
   const [url, setUrl] = useState('');
   const [className, setClassName] = useState('');
   const [classDesc, setClassDesc] = useState('');
   const [classDuration, setClassDuration] = useState('');
+  const [classTags, setClassTags] = useState('');
+  const [classYear, setClassYear] = useState('');
   
   const selectedCat = categories.find((c: any) => c.id === selectedCatId);
   const catClasses = selectedCat ? classes.filter((c: any) => c.categoryId === selectedCat.id).sort((a: any,b: any) => a.order - b.order) : [];
 
+  const isCoursePaid = selectedCat?.price > 0;
+  const hasPurchasedCourse = isAdmin || !isCoursePaid || purchasedClasses.includes(selectedCat?.id);
+
+  // Buy course state
+  const [transactionId, setTransactionId] = useState('');
+  const [paymentSent, setPaymentSent] = useState(false);
+
   const addCategory = () => {
-    if (!newCat.trim()) return;
+    if (!newCatName.trim()) return;
     const newId = generateId();
-    setCategories([...categories, { id: newId, name: newCat }]);
-    setNewCat('');
+    setCategories([...categories, { 
+      id: newId, 
+      name: newCatName,
+      price: newCatPrice ? parseFloat(newCatPrice) : 0,
+      bannerUrl: newCatBanner,
+      description: newCatDesc
+    }]);
+    setNewCatName('');
+    setNewCatPrice('');
+    setNewCatBanner('');
+    setNewCatDesc('');
     setSelectedCatId(newId);
   };
 
@@ -637,11 +1057,13 @@ function CoursesView({ categories, setCategories, classes, setClasses, onPlay }:
   const addClass = async () => {
     if (!url) { alert("Please provide at least a YouTube URL."); return; }
     const videoId = extractVideoId(url);
-    if (!videoId) { alert("Invalid YouTube URL. Please make sure it's a valid link."); return; }
+    if (!videoId) { alert("Invalid YouTube URL."); return; }
     if (!selectedCatId) return;
 
     const maxOrder = catClasses.length > 0 ? Math.max(...catClasses.map((c: any) => c.order || 0)) : 0;
     
+    const parsedTags = classTags.split(',').map(tag => tag.trim()).filter(tag => tag.length > 0);
+
     const newClass: ClassItem = {
       id: generateId(),
       categoryId: selectedCatId,
@@ -651,11 +1073,13 @@ function CoursesView({ categories, setCategories, classes, setClasses, onPlay }:
       description: classDesc || 'No description provided.',
       duration: parseInt(classDuration) || 10,
       completed: false,
-      order: maxOrder + 1
+      order: maxOrder + 1,
+      tags: parsedTags.length > 0 ? parsedTags : ['General'],
+      year: classYear.trim() || '2026'
     };
     
     setClasses([...classes, newClass]);
-    setUrl(''); setClassName(''); setClassDesc(''); setClassDuration('');
+    setUrl(''); setClassName(''); setClassDesc(''); setClassDuration(''); setClassTags(''); setClassYear('');
   };
 
   const toggleComplete = (id: string) => {
@@ -666,178 +1090,341 @@ function CoursesView({ categories, setCategories, classes, setClasses, onPlay }:
     setClasses(classes.filter((c: any) => c.id !== id));
   };
 
+  const handleBuy = () => {
+    if (!transactionId.trim()) {
+      alert("Please enter a transaction ID first.");
+      return;
+    }
+    const message = `Hello Admin, I have paid BDT ${selectedCat.price} for the course "${selectedCat.name}".\n\nTransaction ID: ${transactionId}\n\nMy Registration Number: ${localStorage.getItem('userNumber')}`;
+    const whatsappUrl = `https://wa.me/${adminSettings?.whatsappNumber || ''}?text=${encodeURIComponent(message)}`;
+    window.open(whatsappUrl, '_blank');
+    setPaymentSent(true);
+  };
+
   return (
-    <div className="h-full flex flex-col md:flex-row">
+    <div className="flex flex-col md:flex-row min-h-full md:h-full">
       {/* Left: Categories List */}
-      <div className="w-full md:w-80 bg-white border-r border-slate-200 flex flex-col flex-shrink-0">
+      <div className="w-full md:w-80 bg-white border-b md:border-b-0 md:border-r border-slate-200 flex flex-col flex-shrink-0">
         <div className="p-4 border-b border-slate-200 bg-slate-50">
-          <h2 className="font-bold text-slate-800 text-lg">Curriculum Categories</h2>
+          <h2 className="font-bold text-slate-800 text-lg">Available Courses</h2>
         </div>
         <div className="p-4 space-y-2 flex-1 overflow-y-auto">
           {categories.map((cat: any) => (
             <div 
               key={cat.id} 
-              onClick={() => setSelectedCatId(cat.id)}
+              onClick={() => { setSelectedCatId(cat.id); setPaymentSent(false); setTransactionId(''); }}
               className={`p-3 rounded-xl cursor-pointer flex justify-between items-center transition-colors border ${
                 selectedCatId === cat.id ? 'bg-indigo-50 border-indigo-200' : 'bg-white border-transparent hover:bg-slate-50'
               }`}
             >
-              <span className={`font-bold text-sm ${selectedCatId === cat.id ? 'text-indigo-700' : 'text-slate-700'}`}>
-                {cat.name}
-              </span>
-              <button 
-                onClick={(e) => removeCategory(e, cat.id)}
-                className="text-slate-300 hover:text-red-500 transition-colors p-1"
-              >
-                <Trash2 size={14} />
-              </button>
+              <div className="flex flex-col overflow-hidden">
+                <span className={`font-bold text-sm truncate ${selectedCatId === cat.id ? 'text-indigo-700' : 'text-slate-700'}`}>
+                  {cat.name}
+                </span>
+                {cat.price > 0 ? (
+                   <span className="text-[10px] font-bold text-emerald-600">BDT {cat.price}</span>
+                ) : (
+                   <span className="text-[10px] font-bold text-slate-400">FREE</span>
+                )}
+              </div>
+              {isAdmin && (
+                <button 
+                  onClick={(e) => removeCategory(e, cat.id)}
+                  className="text-slate-300 hover:text-red-500 transition-colors p-1"
+                >
+                  <Trash2 size={14} />
+                </button>
+              )}
             </div>
           ))}
           {categories.length === 0 && (
-            <div className="text-sm text-slate-500 text-center py-4">No categories yet.</div>
+            <div className="text-sm text-slate-500 text-center py-4">No courses yet.</div>
           )}
         </div>
-        <div className="p-4 border-t border-slate-200 bg-slate-50">
-          <div className="flex gap-2">
-            <input 
-              type="text" 
-              value={newCat} 
-              onChange={e => setNewCat(e.target.value)}
-              placeholder="New Category..."
-              className="flex-1 px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
-              onKeyDown={e => e.key === 'Enter' && addCategory()}
-            />
-            <button 
-              onClick={addCategory}
-              disabled={!newCat.trim()}
-              className="bg-indigo-600 text-white p-2 rounded-lg hover:bg-indigo-700 disabled:opacity-50 transition-colors"
-            >
-              <Plus size={16} />
-            </button>
+        {isAdmin && (
+          <div className="p-4 border-t border-slate-200 bg-slate-50 space-y-2">
+             <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Add New Course</h3>
+             <input 
+                type="text" 
+                value={newCatName} 
+                onChange={e => setNewCatName(e.target.value)}
+                placeholder="Course Name"
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+             />
+             <input 
+                type="number" 
+                value={newCatPrice} 
+                onChange={e => setNewCatPrice(e.target.value)}
+                placeholder="Price (0 for free)"
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+             />
+             <input 
+                type="text" 
+                value={newCatBanner} 
+                onChange={e => setNewCatBanner(e.target.value)}
+                placeholder="Banner Image URL"
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+             />
+             <textarea 
+                value={newCatDesc} 
+                onChange={e => setNewCatDesc(e.target.value)}
+                placeholder="Course Description"
+                rows={2}
+                className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm resize-none"
+             />
+             <button 
+                onClick={addCategory}
+                disabled={!newCatName.trim()}
+                className="w-full bg-indigo-600 text-white p-2 rounded-lg font-bold hover:bg-indigo-700 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
+              >
+                <Plus size={16} /> Create Course
+              </button>
           </div>
-        </div>
+        )}
       </div>
 
-      {/* Right: Category Details & Classes */}
+      {/* Right: Course Details & Classes */}
       <div className="flex-1 bg-slate-50 p-4 md:p-8 overflow-y-auto">
         {selectedCat ? (
           <div className="max-w-4xl mx-auto space-y-6">
-            <div className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-slate-100 flex justify-between items-center">
-              <div>
-                <h1 className="text-3xl font-extrabold text-slate-800 tracking-tight">{selectedCat.name}</h1>
-                <p className="text-slate-500 font-medium mt-1">{catClasses.length} total classes</p>
+            <div className="bg-white rounded-3xl overflow-hidden shadow-sm border border-slate-100 flex flex-col">
+              {selectedCat.bannerUrl && (
+                <div className="w-full h-48 md:h-64 overflow-hidden relative bg-slate-800">
+                  <img src={selectedCat.bannerUrl} alt={selectedCat.name} className="w-full h-full object-cover opacity-90" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent flex items-end p-6 md:p-8">
+                     <div>
+                       <h1 className="text-3xl font-extrabold text-white tracking-tight">{selectedCat.name}</h1>
+                       <p className="text-white/80 font-medium mt-1">{catClasses.length} total classes</p>
+                     </div>
+                  </div>
+                </div>
+              )}
+              <div className="p-6 md:p-8 flex justify-between items-start md:items-center flex-col md:flex-row gap-4">
+                {!selectedCat.bannerUrl && (
+                   <div>
+                     <h1 className="text-3xl font-extrabold text-slate-800 tracking-tight">{selectedCat.name}</h1>
+                     <p className="text-slate-500 font-medium mt-1">{catClasses.length} total classes</p>
+                   </div>
+                )}
+                {selectedCat.description && (
+                  <p className="text-slate-600 max-w-xl text-sm leading-relaxed">{selectedCat.description}</p>
+                )}
+                <div className="flex items-center gap-3">
+                   {isCoursePaid && !hasPurchasedCourse && (
+                     <div className="bg-indigo-50 text-indigo-700 px-4 py-2 rounded-xl border border-indigo-100 font-bold">
+                       Price: BDT {selectedCat.price}
+                     </div>
+                   )}
+                   {!hasPurchasedCourse && (
+                     <span className="bg-amber-100 text-amber-800 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider">Locked</span>
+                   )}
+                </div>
               </div>
             </div>
 
-            <div className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-slate-100 space-y-4">
-              <h2 className="text-xl font-bold text-slate-800">Add New Class</h2>
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <input 
-                  type="text" 
-                  value={url} 
-                  onChange={e => setUrl(e.target.value)}
-                  placeholder="YouTube URL"
-                  className="md:col-span-2 px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-mono"
-                />
-                <input 
-                  type="text" 
-                  value={className} 
-                  onChange={e => setClassName(e.target.value)}
-                  placeholder="Class Name"
-                  className="px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
-                />
-                <input 
-                  type="number" 
-                  value={classDuration} 
-                  onChange={e => setClassDuration(e.target.value)}
-                  placeholder="Mins"
-                  className="px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+            {!hasPurchasedCourse && (
+               <div className="bg-white rounded-3xl p-8 shadow-sm border border-slate-100">
+                  <h2 className="text-2xl font-bold text-slate-800 mb-4">Unlock this Course</h2>
+                  <p className="text-slate-500 mb-6 max-w-xl">To get access to all the video classes in this course, please complete the payment and send the transaction ID to the admin.</p>
+                  
+                  <div className="max-w-md space-y-4">
+                    {adminSettings?.bankAccount && (
+                      <div className="p-4 bg-indigo-50 border border-indigo-100 rounded-xl">
+                        <p className="text-xs text-indigo-500 font-bold uppercase mb-1">Send money to</p>
+                        <p className="font-mono text-indigo-900 font-bold">{adminSettings.bankAccount}</p>
+                      </div>
+                    )}
+                    <div>
+                      <label className="block text-sm font-bold text-slate-700 mb-1">Transaction ID</label>
+                      <input 
+                        type="text"
+                        value={transactionId}
+                        onChange={(e) => setTransactionId(e.target.value)}
+                        placeholder="Enter bKash/Nagad/Rocket TrxID"
+                        className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono"
+                      />
+                    </div>
+                    <button 
+                      onClick={handleBuy}
+                      className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-xl transition-colors shadow-sm flex justify-center items-center gap-2"
+                    >
+                      Send to WhatsApp
+                    </button>
+                    {paymentSent && (
+                      <p className="text-sm text-emerald-600 text-center font-bold mt-4 p-3 bg-emerald-50 rounded-lg">
+                        Payment info sent! Please wait for admin confirmation.
+                      </p>
+                    )}
+                  </div>
+               </div>
+            )}
+
+            {isAdmin && (
+              <div className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-slate-100 space-y-4">
+                <h2 className="text-xl font-bold text-slate-800">Add New Video Lesson</h2>
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                  <input 
+                    type="text" 
+                    value={url} 
+                    onChange={e => setUrl(e.target.value)}
+                    placeholder="YouTube URL"
+                    className="md:col-span-2 px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-mono"
+                  />
+                  <input 
+                    type="text" 
+                    value={className} 
+                    onChange={e => setClassName(e.target.value)}
+                    placeholder="Lesson Name"
+                    className="px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+                  />
+                  <input 
+                    type="number" 
+                    value={classDuration} 
+                    onChange={e => setClassDuration(e.target.value)}
+                    placeholder="Mins"
+                    className="px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+                  />
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <input 
+                    type="text" 
+                    value={classTags} 
+                    onChange={e => setClassTags(e.target.value)}
+                    placeholder="Lesson Tags (comma-separated)"
+                    className="px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+                  />
+                  <input 
+                    type="text" 
+                    value={classYear} 
+                    onChange={e => setClassYear(e.target.value)}
+                    placeholder="Year / Session"
+                    className="px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-medium"
+                  />
+                  <button 
+                    onClick={addClass}
+                    disabled={!url || !className}
+                    className="bg-indigo-600 disabled:bg-indigo-300 text-white px-6 py-3 rounded-xl font-bold hover:bg-indigo-700 transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <Plus size={18} /> Add Lesson
+                  </button>
+                </div>
+                <textarea 
+                  value={classDesc} 
+                  onChange={e => setClassDesc(e.target.value)}
+                  placeholder="Lesson Description..."
+                  rows={2}
+                  className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none text-sm"
                 />
               </div>
-              <textarea 
-                value={classDesc} 
-                onChange={e => setClassDesc(e.target.value)}
-                placeholder="Class Description..."
-                rows={2}
-                className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none text-sm"
-              />
-              <div className="flex justify-end">
-                <button 
-                  onClick={addClass}
-                  disabled={!url || !className}
-                  className="bg-indigo-600 disabled:bg-indigo-300 text-white px-6 py-2.5 rounded-xl font-medium hover:bg-indigo-700 transition-colors flex items-center gap-2"
-                >
-                  <Plus size={18} /> Add Class
-                </button>
-              </div>
-            </div>
+            )}
 
             <div className="space-y-3">
-              {catClasses.map((c: any, index: number) => (
+              <div className="flex justify-between items-center py-2">
+                 <h2 className="text-xl font-bold text-slate-800">Course Content</h2>
+                 {hasPurchasedCourse && (
+                   <span className="text-sm font-bold text-emerald-600 bg-emerald-50 px-3 py-1 rounded-lg">Access Granted</span>
+                 )}
+              </div>
+              
+              {catClasses.map((c: any, index: number) => {
+                const isCompleted = completedClasses.includes(c.id);
+
+                return (
                 <motion.div 
                   key={c.id}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
-                  className={`bg-white rounded-2xl p-4 shadow-sm border flex gap-4 items-center transition-all ${c.completed ? 'opacity-70 border-slate-100' : 'border-indigo-100 hover:shadow-md'}`}
+                  className={`bg-white rounded-2xl p-4 shadow-sm border flex flex-col sm:flex-row gap-4 sm:items-center transition-all ${isCompleted ? 'opacity-70 border-slate-100' : 'border-indigo-100 hover:shadow-md'}`}
                 >
                   <div 
-                    className="w-12 h-12 bg-slate-50 text-slate-400 rounded-xl flex-shrink-0 flex items-center justify-center font-bold cursor-pointer hover:bg-indigo-50 hover:text-indigo-600 transition-colors"
-                    onClick={() => !c.completed && onPlay(c.id)}
+                    className={`w-12 h-12 rounded-xl flex-shrink-0 flex items-center justify-center font-bold transition-colors ${hasPurchasedCourse ? 'bg-slate-50 text-slate-400 cursor-pointer hover:bg-indigo-50 hover:text-indigo-600' : 'bg-slate-100 text-slate-300'}`}
+                    onClick={() => {
+                      if (hasPurchasedCourse) onPlay(c.id);
+                    }}
                   >
-                     {c.completed ? <CheckCircle2 className="text-green-500" /> : <PlayCircle />}
+                     {isCompleted ? <CheckCircle2 className="text-green-500" /> : <PlayCircle />}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-indigo-500 mb-1">
-                      Class {index + 1} • {c.duration} mins
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-indigo-500 mb-1 flex items-center gap-2 flex-wrap">
+                      <span>Lesson {index + 1} • {c.duration} mins</span>
+                      {c.year && (
+                        <span className="bg-amber-50 text-amber-700 border border-amber-200 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider">
+                          Year: {c.year}
+                        </span>
+                      )}
                     </div>
-                    <h3 className={`text-base font-semibold leading-tight truncate ${c.completed ? 'text-slate-400 line-through' : 'text-slate-800'}`}>
+                    <h3 className={`text-base font-semibold leading-tight truncate ${isCompleted ? 'text-slate-400 line-through' : 'text-slate-800'}`}>
                       {c.name}
                     </h3>
+                    {c.tags && c.tags.length > 0 && (
+                      <div className="flex flex-wrap gap-1 mt-1.5">
+                        {c.tags.map((tag: string, tIdx: number) => (
+                          <span 
+                            key={tIdx} 
+                            className="text-[9px] font-bold uppercase tracking-wider bg-slate-100 text-slate-500 px-2 py-0.5 rounded-lg border border-slate-200/40 select-none"
+                          >
+                            #{tag}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                   <div className="flex items-center gap-2 pr-2">
-                    {c.completed ? (
+                    {!hasPurchasedCourse ? (
+                      <span className="text-xs font-bold text-slate-400 flex items-center gap-1">
+                        Locked
+                      </span>
+                    ) : isCompleted ? (
                       <span className="text-[10px] font-bold text-green-500 px-3 py-1 bg-green-50 rounded-lg">COMPLETE</span>
-                    ) : (
+                    ) : isAdmin ? (
                       <button 
                         onClick={() => toggleComplete(c.id)}
                         className="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-600 px-4 py-2 rounded-lg transition-colors"
                       >
                         Mark Done
                       </button>
+                    ) : (
+                      <button 
+                        onClick={() => onPlay(c.id)}
+                        className="text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-4 py-2 rounded-lg transition-colors"
+                      >
+                        Play
+                      </button>
                     )}
-                    <button 
-                      onClick={() => removeClass(c.id)}
-                      className="text-slate-300 hover:text-red-500 transition-colors p-2"
-                    >
-                      <Trash2 size={16} />
-                    </button>
+                    {isAdmin && (
+                      <button 
+                        onClick={() => removeClass(c.id)}
+                        className="text-slate-300 hover:text-red-500 transition-colors p-2"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    )}
                   </div>
                 </motion.div>
-              ))}
+              )})}
               {catClasses.length === 0 && (
                 <div className="py-12 text-center text-slate-500 bg-white rounded-2xl border border-dashed border-slate-200">
-                  No classes added to this category yet.
+                  No lessons added to this course yet.
                 </div>
               )}
             </div>
           </div>
         ) : (
           <div className="h-full flex items-center justify-center text-slate-400 font-medium">
-            Select or create a category to get started.
+            Select or create a course to get started.
           </div>
         )}
       </div>
     </div>
   );
 }
-
 function DownloadsView({ classes, categories, onPlay }: any) {
   const downloadedClasses = classes.filter((c: any) => c.isDownloaded);
 
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="max-w-5xl mx-auto space-y-8">
       <div>
-        <h2 className="text-3xl font-extrabold text-slate-800">Internal Storage 💾</h2>
+        <h2 className="text-3xl font-extrabold text-slate-800">Internal Storage ��</h2>
         <p className="text-slate-500 mt-2">Manage your offline courses downloaded for security and fast access.</p>
       </div>
 
@@ -905,7 +1492,7 @@ function TodosView({ todos, setTodos }: any) {
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="max-w-3xl mx-auto space-y-8">
       <div className="bg-white rounded-3xl p-8 shadow-sm border border-slate-100">
-        <h2 className="text-2xl font-bold text-slate-800 mb-6">Action Items & Deadlines</h2>
+        <h2 className="text-2xl font-bold text-slate-800 mb-6">Your Goals & Targets</h2>
         
         <div className="flex flex-col md:flex-row gap-4 mb-8">
           <input 
@@ -976,106 +1563,156 @@ function TodosView({ todos, setTodos }: any) {
   );
 }
 
-function ClientsView({ clients, setClients }: any) {
-  const [name, setName] = useState('');
-  const [needs, setNeeds] = useState('');
-  const [summary, setSummary] = useState('');
+function AccessManagementView({ categories }: any) {
+  const [targetUserNumber, setTargetUserNumber] = useState('');
+  const [selectedCourseId, setSelectedCourseId] = useState('');
+  const [statusMessage, setStatusMessage] = useState({ text: '', type: '' });
+  const [isLoading, setIsLoading] = useState(false);
 
-  const addClient = () => {
-    if (!name.trim() || !needs.trim()) return;
-    setClients([...clients, { id: generateId(), name, needs, summary }]);
-    setName('');
-    setNeeds('');
-    setSummary('');
-  };
+  const grantAccess = async () => {
+    if (!targetUserNumber.trim()) {
+      setStatusMessage({ text: 'Please enter a user registration number.', type: 'error' });
+      return;
+    }
+    if (!selectedCourseId) {
+      setStatusMessage({ text: 'Please select a course.', type: 'error' });
+      return;
+    }
 
-  const removeClient = (id: string) => {
-    setClients(clients.filter((c: any) => c.id !== id));
+    setIsLoading(true);
+    setStatusMessage({ text: 'Fetching user data...', type: 'info' });
+
+    try {
+      const userData = await getWorkspace(targetUserNumber);
+      
+      let currentPurchases = userData?.purchasedClasses || [];
+      if (currentPurchases.includes(selectedCourseId)) {
+        setStatusMessage({ text: 'User already has access to this course.', type: 'error' });
+        setIsLoading(false);
+        return;
+      }
+
+      currentPurchases = [...currentPurchases, selectedCourseId];
+      
+      await saveWorkspace(targetUserNumber, {
+        userName: userData?.userName || 'Unknown User',
+        userNumber: targetUserNumber,
+        categories: userData?.categories || [],
+        classes: userData?.classes || [],
+        todos: userData?.todos || [],
+        clients: userData?.clients || [],
+        purchasedClasses: currentPurchases,
+        completedClasses: userData?.completedClasses || [],
+        adminSettings: userData?.adminSettings || { whatsappNumber: "", bankAccount: "" }
+      });
+
+      setStatusMessage({ text: 'Access granted successfully!', type: 'success' });
+      setTargetUserNumber('');
+      setSelectedCourseId('');
+    } catch (error) {
+      console.error(error);
+      setStatusMessage({ text: 'Failed to grant access. Please try again.', type: 'error' });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="max-w-4xl mx-auto space-y-8">
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="max-w-2xl mx-auto space-y-8 p-4 md:p-8">
       <div className="bg-white rounded-3xl p-8 shadow-sm border border-slate-100">
         <div className="flex items-center gap-3 mb-6">
-          <Search className="text-indigo-500" />
-          <h2 className="text-2xl font-bold text-slate-800">Client Needs Matcher</h2>
+          <Users className="text-indigo-600" />
+          <h2 className="text-2xl font-bold text-slate-800">Manage User Access</h2>
         </div>
-        <p className="text-slate-500 mb-8">Record client requirements and write summaries based on your learned skills.</p>
+        <p className="text-slate-500 mb-8">Grant premium course access to students after verifying their payment on WhatsApp.</p>
         
-        <div className="space-y-4 mb-8">
-          <input 
-            type="text" 
-            value={name} 
-            onChange={e => setName(e.target.value)}
-            placeholder="Client Name or Project Name"
-            className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          />
-          <textarea 
-            value={needs}
-            onChange={e => setNeeds(e.target.value)}
-            placeholder="What are their specific needs or challenges?"
-            rows={2}
-            className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
-          />
-          <textarea 
-            value={summary}
-            onChange={e => setSummary(e.target.value)}
-            placeholder="Solution summary based on your skills..."
-            rows={2}
-            className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
-          />
-          <button 
-            onClick={addClient}
-            className="bg-indigo-600 text-white px-6 py-3 rounded-xl font-medium hover:bg-indigo-700 transition-colors w-full"
-          >
-            Add Client Profile
-          </button>
-        </div>
+        <div className="space-y-6">
+          <div>
+            <label className="block text-sm font-bold text-slate-700 mb-2">Student Registration Number</label>
+            <input 
+              type="text" 
+              value={targetUserNumber} 
+              onChange={e => setTargetUserNumber(e.target.value)}
+              placeholder="e.g. 556677"
+              className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono"
+            />
+          </div>
+          
+          <div>
+            <label className="block text-sm font-bold text-slate-700 mb-2">Select Course</label>
+            <select
+              value={selectedCourseId}
+              onChange={e => setSelectedCourseId(e.target.value)}
+              className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
+            >
+              <option value="">-- Choose a Course --</option>
+              {categories.map((c: any) => (
+                <option key={c.id} value={c.id}>
+                  {c.name} {c.price > 0 ? `(BDT ${c.price})` : '(Free)'}
+                </option>
+              ))}
+            </select>
+          </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <AnimatePresence>
-            {clients.map((c: any) => (
-              <motion.div 
-                key={c.id}
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                className="bg-slate-50 rounded-2xl p-6 border border-slate-200 relative group flex flex-col h-full"
-              >
-                <button 
-                  onClick={() => removeClient(c.id)}
-                  className="absolute top-4 right-4 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
-                >
-                  <Trash2 size={16} />
-                </button>
-                <h3 className="font-bold text-slate-800 text-lg mb-2">{c.name}</h3>
-                <div className="space-y-2 flex-1">
-                  <div>
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Needs</span>
-                    <p className="text-slate-600 text-sm leading-relaxed">{c.needs}</p>
-                  </div>
-                  {c.summary && (
-                    <div className="pt-2">
-                      <span className="text-[10px] font-bold text-indigo-400 uppercase tracking-wider block mb-1">Solution Summary</span>
-                      <p className="text-slate-700 text-sm leading-relaxed bg-indigo-50/50 p-3 rounded-lg border border-indigo-100/50">{c.summary}</p>
-                    </div>
-                  )}
-                </div>
-                <div className="mt-4 pt-4 border-t border-slate-200 text-xs font-medium text-indigo-600 flex items-center gap-1">
-                  <Search size={14}/> Cross-reference with learned skills
-                </div>
-              </motion.div>
-            ))}
-          </AnimatePresence>
+          <button 
+            onClick={grantAccess}
+            disabled={isLoading}
+            className="w-full bg-indigo-600 text-white px-6 py-4 rounded-xl font-bold hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-70 flex justify-center items-center gap-2"
+          >
+            {isLoading ? <Loader2 className="animate-spin" size={20} /> : 'Grant Course Access'}
+          </button>
+
+          {statusMessage.text && (
+            <div className={`p-4 rounded-xl text-sm font-bold text-center ${
+              statusMessage.type === 'error' ? 'bg-red-50 text-red-600 border border-red-200' :
+              statusMessage.type === 'success' ? 'bg-green-50 text-green-600 border border-green-200' :
+              'bg-blue-50 text-blue-600 border border-blue-200'
+            }`}>
+              {statusMessage.text}
+            </div>
+          )}
         </div>
       </div>
     </motion.div>
   );
 }
 
-function ProfileView({ userName, setUserName, userNumber, setUserNumber }: any) {
+function ProfileView({ userName, setUserName, userNumber, setUserNumber, syncStatus, lastSyncedAt, isAdmin, adminSettings, setAdminSettings }: any) {
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="max-w-2xl mx-auto space-y-8 p-4 md:p-8">
+      {isAdmin && (
+        <div className="bg-indigo-50 border border-indigo-200 rounded-3xl p-8 shadow-sm">
+          <h2 className="text-2xl font-bold text-indigo-900 mb-6 flex items-center gap-3">
+            <Settings className="text-indigo-600" />
+            Admin Payment Settings
+          </h2>
+          <p className="text-indigo-700 mb-8 text-sm">Configure how users will pay for premium courses. These settings will be shown to users when they try to access locked content.</p>
+          
+          <div className="space-y-6">
+            <div>
+              <label className="block text-sm font-bold text-indigo-900 mb-2">WhatsApp Number (For TrxID verification)</label>
+              <input 
+                type="text" 
+                value={adminSettings?.whatsappNumber || ''} 
+                onChange={e => setAdminSettings({...adminSettings, whatsappNumber: e.target.value})}
+                placeholder="e.g. +8801XXXXXXXXX"
+                className="w-full px-4 py-3 rounded-xl border border-indigo-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono text-sm bg-white"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-indigo-900 mb-2">Bank / bKash / Nagad Account Info</label>
+              <input 
+                type="text" 
+                value={adminSettings?.bankAccount || ''} 
+                onChange={e => setAdminSettings({...adminSettings, bankAccount: e.target.value})}
+                placeholder="e.g. bKash Personal: 01XXXXXXXXX"
+                className="w-full px-4 py-3 rounded-xl border border-indigo-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono text-sm bg-white"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="bg-white rounded-3xl p-8 shadow-sm border border-slate-100">
         <h2 className="text-2xl font-bold text-slate-800 mb-6 flex items-center gap-3">
           <UserCircle className="text-indigo-600" />
@@ -1099,11 +1736,64 @@ function ProfileView({ userName, setUserName, userNumber, setUserNumber }: any) 
             <input 
               type="text" 
               value={userNumber} 
-              onChange={e => setUserNumber(e.target.value)}
-              placeholder="e.g. 12345678"
-              className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              disabled
+              className="w-full px-4 py-3 rounded-xl border border-slate-100 bg-slate-50 text-slate-500 focus:outline-none cursor-not-allowed font-mono font-bold"
             />
+            <span className="text-xs text-slate-400 mt-1 block">To switch student accounts, click the "Switch User / Log Out" option in the options menu.</span>
           </div>
+        </div>
+      </div>
+
+      {/* Cloud Synchronization and Device Link Dashboard */}
+      <div className="bg-white rounded-3xl p-8 shadow-sm border border-slate-100 space-y-6">
+        <div className="flex justify-between items-start">
+          <div>
+            <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+              <Cloud className="text-indigo-600" />
+              Cloud Synchronization (ক্লাউড সিঙ্ক্রোনাইজেশন)
+            </h3>
+            <p className="text-sm text-slate-500 mt-1">Access your courses, todos, and progress automatically on your Laptop, Desktop, or Phone.</p>
+          </div>
+          
+          <div className="flex items-center">
+            {syncStatus === 'synced' && (
+              <span className="bg-green-50 border border-green-200 text-green-700 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 animate-pulse">
+                <span className="w-2 h-2 rounded-full bg-green-500 inline-block" />
+                Connected & Synced
+              </span>
+            )}
+            {syncStatus === 'syncing' && (
+              <span className="bg-amber-50 border border-amber-200 text-amber-700 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5">
+                <Loader2 size={12} className="animate-spin text-amber-500" />
+                Syncing Changes...
+              </span>
+            )}
+            {syncStatus === 'offline' && (
+              <span className="bg-rose-50 border border-rose-200 text-rose-700 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5">
+                <CloudOff size={12} />
+                Offline Mode
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50 p-5 rounded-2xl border border-slate-200/60">
+          <div>
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Active Sync ID (রজিস্ট্রেশন নম্বর)</span>
+            <span className="font-mono text-base font-bold text-slate-700">{userNumber || 'N/A'}</span>
+          </div>
+          <div>
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Last Backup (সর্বশেষ ক্লাউড ব্যাকআপ)</span>
+            <span className="text-sm font-semibold text-slate-600">
+              {lastSyncedAt ? new Date(lastSyncedAt).toLocaleTimeString() : 'Syncing now...'}
+            </span>
+          </div>
+        </div>
+
+        <div className="text-xs text-slate-500 space-y-2 bg-indigo-50/40 p-4 rounded-xl border border-indigo-100/50 leading-relaxed">
+          <p className="font-semibold text-indigo-900">�� How multi-device access works:</p>
+          <p>Any course you add or action items you update are encrypted and saved securely to SkillVault Firestore Database under your unique ID <strong className="font-mono">{userNumber}</strong>.</p>
+          <p>Log in with this exact same registration number (<strong className="font-mono">{userNumber}</strong>) on your smartphone or any other device, and your entire classroom, learned skills, downloads, and progress will download instantly!</p>
         </div>
       </div>
 
@@ -1164,9 +1854,12 @@ function ProfileView({ userName, setUserName, userNumber, setUserNumber }: any) 
   );
 }
 
-function ClassroomView({ activeVideo, classes, setClasses, categories, onBack, onPlay }: any) {
+function ClassroomView({ activeVideo, classes, setClasses, categories, completedClasses, setCompletedClasses, purchasedClasses, isAdmin, adminSettings, onBack, onPlay }: any) {
   const currentClass = classes.find((c: any) => c.id === activeVideo);
-  if (!currentClass) return null;
+  if (!currentClass) {
+    setTimeout(() => onBack(), 0);
+    return null;
+  }
   
   const category = categories.find((c: any) => c.id === currentClass.categoryId);
   const catClasses = classes.filter((c: any) => c.categoryId === currentClass.categoryId).sort((a: any,b: any) => a.order - b.order);
@@ -1179,6 +1872,13 @@ function ClassroomView({ activeVideo, classes, setClasses, categories, onBack, o
   // Study Timer (Pomodoro)
   const [timerSeconds, setTimerSeconds] = useState(25 * 60);
   const [isTimerRunning, setIsTimerRunning] = useState(false);
+  
+  // Payment state
+  const [transactionId, setTransactionId] = useState('');
+  const [paymentSent, setPaymentSent] = useState(false);
+  const isPaid = category?.price > 0;
+  const hasPurchased = isAdmin || !isPaid || purchasedClasses.includes(category?.id);
+  const isCompleted = completedClasses.includes(currentClass.id);
 
   useEffect(() => {
     let interval: any;
@@ -1203,16 +1903,27 @@ function ClassroomView({ activeVideo, classes, setClasses, categories, onBack, o
   };
 
   const toggleDownload = () => {
-    const newClasses = classes.map((c: any) => c.id === currentClass.id ? { ...c, isDownloaded: !c.isDownloaded } : c);
+    const newClasses = categories.map((c: any) => c.id === currentClass.id ? { ...c, isDownloaded: !c.isDownloaded } : c);
     setClasses(newClasses);
   };
 
+  const handleBuy = () => {
+    if (!transactionId.trim()) {
+      alert("Please enter a transaction ID first.");
+      return;
+    }
+    const message = `Hello Admin, I have paid BDT ${currentClass.price} for the course "${currentClass.name}".\n\nTransaction ID: ${transactionId}\n\nMy Registration Number: ${localStorage.getItem('userNumber')}`;
+    const whatsappUrl = `https://wa.me/${adminSettings?.whatsappNumber || ''}?text=${encodeURIComponent(message)}`;
+    window.open(whatsappUrl, '_blank');
+    setPaymentSent(true);
+  };
+
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="h-full flex flex-col xl:flex-row">
+    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col xl:flex-row min-h-full xl:h-full">
       {/* Left side: Remaining Classes */}
-      <div className="w-full xl:w-96 bg-white h-full flex flex-col flex-shrink-0 border-r border-slate-200">
+      <div className="w-full xl:w-96 bg-white xl:h-full flex flex-col flex-shrink-0 border-t xl:border-t-0 xl:border-l border-slate-200 order-2 xl:order-1">
          <div className="p-4 border-b border-slate-200 bg-slate-50 flex flex-col gap-2">
-            <button onClick={onBack} className="text-slate-500 hover:text-indigo-600 font-bold transition-colors self-start mb-2">
+            <button onClick={onBack} className="hidden xl:block text-slate-500 hover:text-indigo-600 font-bold transition-colors self-start mb-2">
               ← Back to Courses
             </button>
             <h3 className="font-bold text-slate-900">{category?.name} - Classes</h3>
@@ -1264,79 +1975,138 @@ function ClassroomView({ activeVideo, classes, setClasses, categories, onBack, o
       </div>
 
       {/* Right side: Video and Notes */}
-      <div className="flex-1 flex flex-col h-full bg-slate-50">
-        <div className="bg-black w-full aspect-video relative flex-shrink-0 shadow-lg">
-          <YouTube 
-            videoId={currentClass.videoId} 
-            opts={{ width: '100%', height: '100%', playerVars: { autoplay: 1 } }}
-            className="w-full h-full absolute inset-0"
-            iframeClassName="w-full h-full"
-          />
+      <div className="flex-1 flex flex-col xl:h-full bg-slate-50 order-1 xl:order-2">
+        <div className="xl:hidden p-4 bg-white border-b border-slate-200 flex items-center">
+           <button onClick={onBack} className="text-slate-500 hover:text-indigo-600 font-bold transition-colors">
+              ← Back to Courses
+           </button>
         </div>
+        {!hasPurchased ? (
+          <div className="flex-1 flex items-center justify-center p-8 overflow-y-auto">
+            <div className="bg-white max-w-lg w-full p-8 rounded-3xl shadow-sm border border-slate-200">
+               <h2 className="text-2xl font-bold text-slate-800 mb-2">Unlock this Course</h2>
+               <p className="text-slate-500 mb-6">This is a premium course. To get access, please complete the payment and send the transaction ID.</p>
+               
+               <div className="bg-slate-50 p-6 rounded-2xl mb-6 space-y-4">
+                  <div className="flex justify-between items-center border-b border-slate-200 pb-4">
+                     <span className="font-bold text-slate-700">Course</span>
+                     <span className="text-slate-800 font-medium text-right ml-4">{currentClass.name}</span>
+                  </div>
+                  <div className="flex justify-between items-center pb-2">
+                     <span className="font-bold text-slate-700">Amount</span>
+                     <span className="font-extrabold text-2xl text-emerald-600">BDT {currentClass.price}</span>
+                  </div>
+               </div>
 
-        <div className="p-6 md:p-8 bg-white flex-1 overflow-y-auto flex flex-col md:flex-row gap-8">
-          <div className="flex-1">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
-               <div>
-                 <h1 className="text-3xl font-extrabold text-slate-800">{currentClass.name}</h1>
-                 <p className="text-slate-500 mt-2 text-sm max-w-2xl">{currentClass.description}</p>
-               </div>
-               <div className="flex flex-wrap items-center gap-2">
-                 <button 
-                    onClick={toggleDownload}
-                    className={`px-4 py-3 rounded-xl font-bold transition-colors flex items-center gap-2 shadow-sm ${
-                      currentClass.isDownloaded ? 'bg-green-50 text-green-600 border border-green-200 hover:bg-green-100' : 'bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200'
-                    }`}
+               <div className="space-y-4 mb-6">
+                 {adminSettings?.bankAccount && (
+                   <div className="p-4 bg-indigo-50 border border-indigo-100 rounded-xl">
+                     <p className="text-xs text-indigo-500 font-bold uppercase mb-1">Send money to</p>
+                     <p className="font-mono text-indigo-900 font-bold">{adminSettings.bankAccount}</p>
+                   </div>
+                 )}
+                  <div>
+                    <label className="block text-sm font-bold text-slate-700 mb-1">Transaction ID</label>
+                    <input 
+                      type="text"
+                      value={transactionId}
+                      onChange={(e) => setTransactionId(e.target.value)}
+                      placeholder="Enter bKash/Nagad/Rocket TrxID"
+                      className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono"
+                    />
+                  </div>
+                  <button 
+                    onClick={handleBuy}
+                    className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-xl transition-colors shadow-sm flex justify-center items-center gap-2"
                   >
-                    <Download size={18} /> {currentClass.isDownloaded ? 'Downloaded' : 'Download for Offline'}
+                    Send to WhatsApp
                   </button>
-                 <button 
-                    onClick={() => {
-                      const newClasses = classes.map((c: any) => c.id === currentClass.id ? { ...c, completed: true } : c);
-                      setClasses(newClasses);
-                      if (nextClass) onPlay(nextClass.id);
-                    }}
-                    className={`px-6 py-3 rounded-xl font-bold transition-colors whitespace-nowrap shadow-sm flex items-center gap-2 ${
-                      currentClass.completed ? 'bg-green-100 text-green-700 border-2 border-green-500' : 'bg-indigo-600 text-white hover:bg-indigo-700'
-                    }`}
-                  >
-                    {currentClass.completed ? 'Completed ✓' : 'Complete & Next Class'}
-                  </button>
+                  {paymentSent && (
+                    <p className="text-sm text-emerald-600 text-center font-bold mt-4 p-3 bg-emerald-50 rounded-lg">
+                      Payment info sent! Please wait for admin confirmation.
+                    </p>
+                  )}
                </div>
             </div>
           </div>
-          
-          <div className="w-full md:w-80 flex flex-col h-64 md:h-auto border border-slate-200 rounded-2xl overflow-hidden bg-slate-50">
-            <div className="p-3 border-b border-slate-200 bg-white font-bold text-slate-700 text-sm">
-              Personal Notes
-            </div>
-            <div className="flex-1 p-4 overflow-y-auto space-y-3">
-              {notes.length === 0 && <div className="text-xs text-slate-400 text-center mt-4">No notes yet.</div>}
-              {notes.map((n, idx) => (
-                <div key={idx} className="bg-white p-3 rounded-lg text-sm text-slate-700 shadow-sm border border-slate-100">
-                  {n.content}
-                </div>
-              ))}
-            </div>
-            <div className="p-3 bg-white border-t border-slate-200 flex gap-2">
-              <input 
-                 type="text" 
-                 value={note}
-                 onChange={e => setNote(e.target.value)}
-                 placeholder="Jot down a note..."
-                 className="flex-1 px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
-                 onKeyDown={e => e.key === 'Enter' && addNote()}
+        ) : (
+          <>
+            <div className="bg-black w-full aspect-video relative flex-shrink-0 shadow-lg">
+              <YouTube 
+                videoId={currentClass.videoId} 
+                opts={{ width: '100%', height: '100%', playerVars: { autoplay: 1, modestbranding: 1, rel: 0, showinfo: 0, controls: 1 } }}
+                className="w-full h-full absolute inset-0"
+                iframeClassName="w-full h-full"
               />
-              <button 
-                 onClick={addNote}
-                 disabled={!note.trim()}
-                 className="bg-indigo-600 text-white w-10 h-10 rounded-lg flex items-center justify-center hover:bg-indigo-700 disabled:opacity-50 transition-colors"
-              >
-                <Plus size={16} />
-              </button>
             </div>
-          </div>
-        </div>
+
+            <div className="p-6 md:p-8 bg-white flex-1 overflow-y-auto flex flex-col md:flex-row gap-8">
+              <div className="flex-1">
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+                   <div>
+                     <h1 className="text-3xl font-extrabold text-slate-800">{currentClass.name}</h1>
+                     <p className="text-slate-500 mt-2 text-sm max-w-2xl">{currentClass.description}</p>
+                   </div>
+                   <div className="flex flex-wrap items-center gap-2">
+                     <button 
+                        onClick={toggleDownload}
+                        className={`px-4 py-3 rounded-xl font-bold transition-colors flex items-center gap-2 shadow-sm ${
+                          currentClass.isDownloaded ? 'bg-green-50 text-green-600 border border-green-200 hover:bg-green-100' : 'bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200'
+                        }`}
+                      >
+                        <Download size={18} /> {currentClass.isDownloaded ? 'Downloaded' : 'Download for Offline'}
+                      </button>
+                     <button 
+                        onClick={() => {
+                          const newCompleted = isCompleted 
+                            ? completedClasses.filter((id: string) => id !== currentClass.id)
+                            : [...completedClasses, currentClass.id];
+                          setCompletedClasses(newCompleted);
+                          if (!isCompleted && nextClass) onPlay(nextClass.id);
+                        }}
+                        className={`px-6 py-3 rounded-xl font-bold transition-colors whitespace-nowrap shadow-sm flex items-center gap-2 ${
+                          isCompleted ? 'bg-green-100 text-green-700 border-2 border-green-500' : 'bg-indigo-600 text-white hover:bg-indigo-700'
+                        }`}
+                      >
+                        {isCompleted ? 'Completed ✓' : 'Complete & Next Class'}
+                      </button>
+                   </div>
+                </div>
+              </div>
+              
+              <div className="w-full md:w-80 flex flex-col h-64 md:h-auto border border-slate-200 rounded-2xl overflow-hidden bg-slate-50">
+                <div className="p-3 border-b border-slate-200 bg-white font-bold text-slate-700 text-sm">
+                  Personal Notes
+                </div>
+                <div className="flex-1 p-4 overflow-y-auto space-y-3">
+                  {notes.length === 0 && <div className="text-xs text-slate-400 text-center mt-4">No notes yet.</div>}
+                  {notes.map((n, idx) => (
+                    <div key={idx} className="bg-white p-3 rounded-lg text-sm text-slate-700 shadow-sm border border-slate-100">
+                      {n.content}
+                    </div>
+                  ))}
+                </div>
+                <div className="p-3 bg-white border-t border-slate-200 flex gap-2">
+                  <input 
+                     type="text" 
+                     value={note}
+                     onChange={e => setNote(e.target.value)}
+                     placeholder="Jot down a note..."
+                     className="flex-1 px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+                     onKeyDown={e => e.key === 'Enter' && addNote()}
+                  />
+                  <button 
+                     onClick={addNote}
+                     disabled={!note.trim()}
+                     className="bg-indigo-600 text-white w-10 h-10 rounded-lg flex items-center justify-center hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+                  >
+                    <Plus size={16} />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </>
+        )}
       </div>
     </motion.div>
   );
