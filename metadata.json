@@ -1,0 +1,6 @@
+{
+  "name": "SkillFlow YouTube Academy",
+  "description": "A highly polished, animated academy dashboard to upload and organize YouTube video classes by skill categories, featuring a visual zigzag roadmap, progress tracking, interactive learning views, client needs matcher, a real-time todo list, AI class generator, and a downloadable certificate.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
