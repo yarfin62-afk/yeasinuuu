@@ -5,7 +5,8 @@ import {
   PlayCircle, Plus, CheckCircle2, Award, 
   Trash2, Download, Youtube, ListTodo, Users, Search,
   GraduationCap, BookOpen, UserCircle, Send, LayoutDashboard, BrainCircuit, HardDrive,
-  Cloud, CloudOff, RefreshCw, Loader2, Check, Settings
+  Cloud, CloudOff, RefreshCw, Loader2, Check, Settings,
+  Sparkles, Image as ImageIcon, Filter, AlertTriangle, ArrowLeft, Eye, Grid, Layers, ShieldAlert
 } from 'lucide-react';
 import YouTube from 'react-youtube';
 import { getWorkspace, saveWorkspace, subscribeToWorkspace } from './lib/firebase';
@@ -237,11 +238,11 @@ export default function App() {
           todos,
           clients,
           purchasedClasses,
-          completedClasses
+          completedClasses,
+          categories,
+          classes
         };
         if (isAdmin) {
-          payload.categories = categories;
-          payload.classes = classes;
           payload.adminSettings = adminSettings || { whatsappNumber: "", bankAccount: "" };
         }
         await saveWorkspace(userNumber, payload);
@@ -1005,63 +1006,89 @@ function DashboardView({ classes, categories, completedClasses, onCompleteAll, o
   );
 }
 
+const PRESET_BANNERS = [
+  { id: 'mkt', name: 'Digital Marketing & Growth', url: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=1200&auto=format&fit=crop' },
+  { id: 'des', name: 'UI/UX & Graphic Design', url: 'https://images.unsplash.com/photo-1581291518633-83b4ebd1d83e?q=80&w=1200&auto=format&fit=crop' },
+  { id: 'ai', name: 'AI & Data Science Engineering', url: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1200&auto=format&fit=crop' },
+  { id: 'dev', name: 'Web Development & Coding', url: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?q=80&w=1200&auto=format&fit=crop' },
+  { id: 'biz', name: 'Business Strategy & Analytics', url: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=1200&auto=format&fit=crop' },
+];
+
 function CoursesView({ categories, setCategories, classes, setClasses, purchasedClasses, completedClasses, isAdmin, adminSettings, onPlay }: any) {
+  const [selectedCatId, setSelectedCatId] = useState<string | null>(categories.length > 0 ? categories[0].id : null);
+  const [viewMode, setViewMode] = useState<'catalog' | 'detail'>('catalog');
+  const [searchQuery, setSearchQuery] = useState('');
+  
+  // Modals state
+  const [showAddCourseModal, setShowAddCourseModal] = useState(false);
+  const [courseToDelete, setCourseToDelete] = useState<any>(null);
+  
+  // New Course Form state
   const [newCatName, setNewCatName] = useState('');
   const [newCatPrice, setNewCatPrice] = useState('');
-  const [newCatBanner, setNewCatBanner] = useState('');
+  const [newCatBanner, setNewCatBanner] = useState(PRESET_BANNERS[0].url);
   const [newCatDesc, setNewCatDesc] = useState('');
-  const [selectedCatId, setSelectedCatId] = useState(categories.length > 0 ? categories[0].id : null);
-  
+
+  // New Lesson Form state
+  const [showAddLessonForm, setShowAddLessonForm] = useState(false);
   const [url, setUrl] = useState('');
   const [className, setClassName] = useState('');
   const [classDesc, setClassDesc] = useState('');
   const [classDuration, setClassDuration] = useState('');
   const [classTags, setClassTags] = useState('');
   const [classYear, setClassYear] = useState('');
-  
-  const selectedCat = categories.find((c: any) => c.id === selectedCatId);
-  const catClasses = selectedCat ? classes.filter((c: any) => c.categoryId === selectedCat.id).sort((a: any,b: any) => a.order - b.order) : [];
-
-  const isCoursePaid = selectedCat?.price > 0;
-  const hasPurchasedCourse = isAdmin || !isCoursePaid || purchasedClasses.includes(selectedCat?.id);
 
   // Buy course state
   const [transactionId, setTransactionId] = useState('');
   const [paymentSent, setPaymentSent] = useState(false);
 
+  const selectedCat = categories.find((c: any) => c.id === selectedCatId);
+  const catClasses = selectedCat ? classes.filter((c: any) => c.categoryId === selectedCat.id).sort((a: any, b: any) => a.order - b.order) : [];
+
+  const isCoursePaid = selectedCat?.price > 0;
+  const hasPurchasedCourse = isAdmin || !isCoursePaid || purchasedClasses.includes(selectedCat?.id);
+
+  // Add Category Handler
   const addCategory = () => {
     if (!newCatName.trim()) return;
     const newId = generateId();
-    setCategories([...categories, { 
+    const newCat = { 
       id: newId, 
-      name: newCatName,
+      name: newCatName.trim(),
       price: newCatPrice ? parseFloat(newCatPrice) : 0,
-      bannerUrl: newCatBanner,
-      description: newCatDesc
-    }]);
+      bannerUrl: newCatBanner || PRESET_BANNERS[Math.floor(Math.random() * PRESET_BANNERS.length)].url,
+      description: newCatDesc.trim() || 'Comprehensive video course masterclass.'
+    };
+    setCategories([...categories, newCat]);
     setNewCatName('');
     setNewCatPrice('');
-    setNewCatBanner('');
+    setNewCatBanner(PRESET_BANNERS[0].url);
     setNewCatDesc('');
     setSelectedCatId(newId);
+    setShowAddCourseModal(false);
+    setViewMode('detail');
   };
 
-  const removeCategory = (e: any, id: string) => {
-    e.stopPropagation();
-    const newCats = categories.filter((c: any) => c.id !== id);
+  // Delete Category Handler (Works everywhere with Modal confirm)
+  const confirmDeleteCategory = () => {
+    if (!courseToDelete) return;
+    const targetId = courseToDelete.id;
+    const newCats = categories.filter((c: any) => c.id !== targetId);
     setCategories(newCats);
-    setClasses(classes.filter((c: any) => c.categoryId !== id));
-    if (selectedCatId === id) setSelectedCatId(newCats.length > 0 ? newCats[0].id : null);
+    setClasses(classes.filter((c: any) => c.categoryId !== targetId));
+    if (selectedCatId === targetId) {
+      setSelectedCatId(newCats.length > 0 ? newCats[0].id : null);
+    }
+    setCourseToDelete(null);
   };
 
   const addClass = async () => {
-    if (!url) { alert("Please provide at least a YouTube URL."); return; }
+    if (!url) { alert("Please provide a valid YouTube URL."); return; }
     const videoId = extractVideoId(url);
     if (!videoId) { alert("Invalid YouTube URL."); return; }
     if (!selectedCatId) return;
 
     const maxOrder = catClasses.length > 0 ? Math.max(...catClasses.map((c: any) => c.order || 0)) : 0;
-    
     const parsedTags = classTags.split(',').map(tag => tag.trim()).filter(tag => tag.length > 0);
 
     const newClass: ClassItem = {
@@ -1069,8 +1096,8 @@ function CoursesView({ categories, setCategories, classes, setClasses, purchased
       categoryId: selectedCatId,
       youtubeUrl: url,
       videoId,
-      name: className || 'Untitled Class',
-      description: classDesc || 'No description provided.',
+      name: className || 'Untitled Video Lesson',
+      description: classDesc || 'Interactive video session.',
       duration: parseInt(classDuration) || 10,
       completed: false,
       order: maxOrder + 1,
@@ -1080,6 +1107,7 @@ function CoursesView({ categories, setCategories, classes, setClasses, purchased
     
     setClasses([...classes, newClass]);
     setUrl(''); setClassName(''); setClassDesc(''); setClassDuration(''); setClassTags(''); setClassYear('');
+    setShowAddLessonForm(false);
   };
 
   const toggleComplete = (id: string) => {
@@ -1092,7 +1120,7 @@ function CoursesView({ categories, setCategories, classes, setClasses, purchased
 
   const handleBuy = () => {
     if (!transactionId.trim()) {
-      alert("Please enter a transaction ID first.");
+      alert("Please enter your transaction ID first.");
       return;
     }
     const message = `Hello Admin, I have paid BDT ${selectedCat.price} for the course "${selectedCat.name}".\n\nTransaction ID: ${transactionId}\n\nMy Registration Number: ${localStorage.getItem('userNumber')}`;
@@ -1101,320 +1129,660 @@ function CoursesView({ categories, setCategories, classes, setClasses, purchased
     setPaymentSent(true);
   };
 
+  const filteredCategories = categories.filter((cat: any) => 
+    cat.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (cat.description && cat.description.toLowerCase().includes(searchQuery.toLowerCase()))
+  );
+
   return (
-    <div className="flex flex-col md:flex-row min-h-full md:h-full">
-      {/* Left: Categories List */}
-      <div className="w-full md:w-80 bg-white border-b md:border-b-0 md:border-r border-slate-200 flex flex-col flex-shrink-0">
-        <div className="p-4 border-b border-slate-200 bg-slate-50">
-          <h2 className="font-bold text-slate-800 text-lg">Available Courses</h2>
-        </div>
-        <div className="p-4 space-y-2 flex-1 overflow-y-auto">
-          {categories.map((cat: any) => (
-            <div 
-              key={cat.id} 
-              onClick={() => { setSelectedCatId(cat.id); setPaymentSent(false); setTransactionId(''); }}
-              className={`p-3 rounded-xl cursor-pointer flex justify-between items-center transition-colors border ${
-                selectedCatId === cat.id ? 'bg-indigo-50 border-indigo-200' : 'bg-white border-transparent hover:bg-slate-50'
-              }`}
-            >
-              <div className="flex flex-col overflow-hidden">
-                <span className={`font-bold text-sm truncate ${selectedCatId === cat.id ? 'text-indigo-700' : 'text-slate-700'}`}>
-                  {cat.name}
-                </span>
-                {cat.price > 0 ? (
-                   <span className="text-[10px] font-bold text-emerald-600">BDT {cat.price}</span>
-                ) : (
-                   <span className="text-[10px] font-bold text-slate-400">FREE</span>
-                )}
-              </div>
-              {isAdmin && (
-                <button 
-                  onClick={(e) => removeCategory(e, cat.id)}
-                  className="text-slate-300 hover:text-red-500 transition-colors p-1"
+    <div className="min-h-full bg-slate-50 flex flex-col">
+      {/* Top Navigation & Action Header */}
+      <div className="bg-white border-b border-slate-200 sticky top-0 z-30 px-4 md:px-8 py-4 shadow-sm">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+          <div className="flex items-center gap-3 w-full sm:w-auto">
+            <div className="p-2.5 bg-indigo-600 text-white rounded-2xl shadow-md">
+              <GraduationCap size={22} />
+            </div>
+            <div>
+              <h1 className="text-xl font-extrabold text-slate-800 tracking-tight">Courses & Curriculum</h1>
+              <p className="text-xs text-slate-500 font-medium">{categories.length} Total Courses Available</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
+            {/* View switcher buttons */}
+            <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
+              <button
+                onClick={() => setViewMode('catalog')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                  viewMode === 'catalog' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                <Grid size={14} /> Catalog
+              </button>
+              {selectedCat && (
+                <button
+                  onClick={() => setViewMode('detail')}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
+                    viewMode === 'detail' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'
+                  }`}
                 >
-                  <Trash2 size={14} />
+                  <Layers size={14} /> Course Detail
                 </button>
               )}
             </div>
-          ))}
-          {categories.length === 0 && (
-            <div className="text-sm text-slate-500 text-center py-4">No courses yet.</div>
-          )}
-        </div>
-        {isAdmin && (
-          <div className="p-4 border-t border-slate-200 bg-slate-50 space-y-2">
-             <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Add New Course</h3>
-             <input 
-                type="text" 
-                value={newCatName} 
-                onChange={e => setNewCatName(e.target.value)}
-                placeholder="Course Name"
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
-             />
-             <input 
-                type="number" 
-                value={newCatPrice} 
-                onChange={e => setNewCatPrice(e.target.value)}
-                placeholder="Price (0 for free)"
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
-             />
-             <input 
-                type="text" 
-                value={newCatBanner} 
-                onChange={e => setNewCatBanner(e.target.value)}
-                placeholder="Banner Image URL"
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
-             />
-             <textarea 
-                value={newCatDesc} 
-                onChange={e => setNewCatDesc(e.target.value)}
-                placeholder="Course Description"
-                rows={2}
-                className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm resize-none"
-             />
-             <button 
-                onClick={addCategory}
-                disabled={!newCatName.trim()}
-                className="w-full bg-indigo-600 text-white p-2 rounded-lg font-bold hover:bg-indigo-700 disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
-              >
-                <Plus size={16} /> Create Course
-              </button>
+
+            <button
+              onClick={() => setShowAddCourseModal(true)}
+              className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center gap-2 flex-shrink-0 cursor-pointer"
+            >
+              <Plus size={16} /> Create Course
+            </button>
           </div>
-        )}
+        </div>
       </div>
 
-      {/* Right: Course Details & Classes */}
-      <div className="flex-1 bg-slate-50 p-4 md:p-8 overflow-y-auto">
-        {selectedCat ? (
-          <div className="max-w-4xl mx-auto space-y-6">
-            <div className="bg-white rounded-3xl overflow-hidden shadow-sm border border-slate-100 flex flex-col">
-              {selectedCat.bannerUrl && (
-                <div className="w-full h-48 md:h-64 overflow-hidden relative bg-slate-800">
-                  <img src={selectedCat.bannerUrl} alt={selectedCat.name} className="w-full h-full object-cover opacity-90" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent flex items-end p-6 md:p-8">
-                     <div>
-                       <h1 className="text-3xl font-extrabold text-white tracking-tight">{selectedCat.name}</h1>
-                       <p className="text-white/80 font-medium mt-1">{catClasses.length} total classes</p>
-                     </div>
-                  </div>
-                </div>
+      {/* Main Body */}
+      <div className="flex-1 max-w-7xl w-full mx-auto p-4 md:p-8">
+        {viewMode === 'catalog' ? (
+          /* Catalog View Mode */
+          <div className="space-y-6">
+            {/* Search Bar */}
+            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3">
+              <Search size={20} className="text-slate-400" />
+              <input 
+                type="text" 
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search courses by name or topic..."
+                className="w-full bg-transparent text-sm font-medium text-slate-700 focus:outline-none placeholder-slate-400"
+              />
+              {searchQuery && (
+                <button onClick={() => setSearchQuery('')} className="text-xs font-bold text-slate-400 hover:text-slate-600 px-2 py-1 bg-slate-100 rounded-md">
+                  Clear
+                </button>
               )}
-              <div className="p-6 md:p-8 flex justify-between items-start md:items-center flex-col md:flex-row gap-4">
-                {!selectedCat.bannerUrl && (
-                   <div>
-                     <h1 className="text-3xl font-extrabold text-slate-800 tracking-tight">{selectedCat.name}</h1>
-                     <p className="text-slate-500 font-medium mt-1">{catClasses.length} total classes</p>
-                   </div>
-                )}
-                {selectedCat.description && (
-                  <p className="text-slate-600 max-w-xl text-sm leading-relaxed">{selectedCat.description}</p>
-                )}
-                <div className="flex items-center gap-3">
-                   {isCoursePaid && !hasPurchasedCourse && (
-                     <div className="bg-indigo-50 text-indigo-700 px-4 py-2 rounded-xl border border-indigo-100 font-bold">
-                       Price: BDT {selectedCat.price}
-                     </div>
-                   )}
-                   {!hasPurchasedCourse && (
-                     <span className="bg-amber-100 text-amber-800 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider">Locked</span>
-                   )}
-                </div>
-              </div>
             </div>
 
-            {!hasPurchasedCourse && (
-               <div className="bg-white rounded-3xl p-8 shadow-sm border border-slate-100">
-                  <h2 className="text-2xl font-bold text-slate-800 mb-4">Unlock this Course</h2>
-                  <p className="text-slate-500 mb-6 max-w-xl">To get access to all the video classes in this course, please complete the payment and send the transaction ID to the admin.</p>
-                  
-                  <div className="max-w-md space-y-4">
-                    {adminSettings?.bankAccount && (
-                      <div className="p-4 bg-indigo-50 border border-indigo-100 rounded-xl">
-                        <p className="text-xs text-indigo-500 font-bold uppercase mb-1">Send money to</p>
-                        <p className="font-mono text-indigo-900 font-bold">{adminSettings.bankAccount}</p>
-                      </div>
-                    )}
-                    <div>
-                      <label className="block text-sm font-bold text-slate-700 mb-1">Transaction ID</label>
-                      <input 
-                        type="text"
-                        value={transactionId}
-                        onChange={(e) => setTransactionId(e.target.value)}
-                        placeholder="Enter bKash/Nagad/Rocket TrxID"
-                        className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono"
-                      />
-                    </div>
-                    <button 
-                      onClick={handleBuy}
-                      className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-xl transition-colors shadow-sm flex justify-center items-center gap-2"
-                    >
-                      Send to WhatsApp
-                    </button>
-                    {paymentSent && (
-                      <p className="text-sm text-emerald-600 text-center font-bold mt-4 p-3 bg-emerald-50 rounded-lg">
-                        Payment info sent! Please wait for admin confirmation.
-                      </p>
-                    )}
-                  </div>
-               </div>
-            )}
-
-            {isAdmin && (
-              <div className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-slate-100 space-y-4">
-                <h2 className="text-xl font-bold text-slate-800">Add New Video Lesson</h2>
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                  <input 
-                    type="text" 
-                    value={url} 
-                    onChange={e => setUrl(e.target.value)}
-                    placeholder="YouTube URL"
-                    className="md:col-span-2 px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-mono"
-                  />
-                  <input 
-                    type="text" 
-                    value={className} 
-                    onChange={e => setClassName(e.target.value)}
-                    placeholder="Lesson Name"
-                    className="px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
-                  />
-                  <input 
-                    type="number" 
-                    value={classDuration} 
-                    onChange={e => setClassDuration(e.target.value)}
-                    placeholder="Mins"
-                    className="px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
-                  />
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <input 
-                    type="text" 
-                    value={classTags} 
-                    onChange={e => setClassTags(e.target.value)}
-                    placeholder="Lesson Tags (comma-separated)"
-                    className="px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
-                  />
-                  <input 
-                    type="text" 
-                    value={classYear} 
-                    onChange={e => setClassYear(e.target.value)}
-                    placeholder="Year / Session"
-                    className="px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm font-medium"
-                  />
-                  <button 
-                    onClick={addClass}
-                    disabled={!url || !className}
-                    className="bg-indigo-600 disabled:bg-indigo-300 text-white px-6 py-3 rounded-xl font-bold hover:bg-indigo-700 transition-colors flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <Plus size={18} /> Add Lesson
-                  </button>
-                </div>
-                <textarea 
-                  value={classDesc} 
-                  onChange={e => setClassDesc(e.target.value)}
-                  placeholder="Lesson Description..."
-                  rows={2}
-                  className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none text-sm"
-                />
-              </div>
-            )}
-
-            <div className="space-y-3">
-              <div className="flex justify-between items-center py-2">
-                 <h2 className="text-xl font-bold text-slate-800">Course Content</h2>
-                 {hasPurchasedCourse && (
-                   <span className="text-sm font-bold text-emerald-600 bg-emerald-50 px-3 py-1 rounded-lg">Access Granted</span>
-                 )}
-              </div>
-              
-              {catClasses.map((c: any, index: number) => {
-                const isCompleted = completedClasses.includes(c.id);
+            {/* Courses Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {filteredCategories.map((cat: any, idx: number) => {
+                const cClasses = classes.filter((c: any) => c.categoryId === cat.id);
+                const completedCount = cClasses.filter((c: any) => completedClasses.includes(c.id)).length;
+                const progressPct = cClasses.length > 0 ? Math.round((completedCount / cClasses.length) * 100) : 0;
+                const bannerImage = cat.bannerUrl || PRESET_BANNERS[idx % PRESET_BANNERS.length].url;
 
                 return (
-                <motion.div 
-                  key={c.id}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className={`bg-white rounded-2xl p-4 shadow-sm border flex flex-col sm:flex-row gap-4 sm:items-center transition-all ${isCompleted ? 'opacity-70 border-slate-100' : 'border-indigo-100 hover:shadow-md'}`}
-                >
-                  <div 
-                    className={`w-12 h-12 rounded-xl flex-shrink-0 flex items-center justify-center font-bold transition-colors ${hasPurchasedCourse ? 'bg-slate-50 text-slate-400 cursor-pointer hover:bg-indigo-50 hover:text-indigo-600' : 'bg-slate-100 text-slate-300'}`}
-                    onClick={() => {
-                      if (hasPurchasedCourse) onPlay(c.id);
-                    }}
+                  <motion.div
+                    key={cat.id}
+                    layout
+                    initial={{ opacity: 0, y: 15 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    whileHover={{ y: -4 }}
+                    transition={{ duration: 0.2 }}
+                    className="bg-white rounded-3xl border border-slate-200/80 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col overflow-hidden group"
                   >
-                     {isCompleted ? <CheckCircle2 className="text-green-500" /> : <PlayCircle />}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-[10px] font-bold uppercase tracking-wider text-indigo-500 mb-1 flex items-center gap-2 flex-wrap">
-                      <span>Lesson {index + 1} • {c.duration} mins</span>
-                      {c.year && (
-                        <span className="bg-amber-50 text-amber-700 border border-amber-200 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase tracking-wider">
-                          Year: {c.year}
+                    {/* Course Graphic Banner */}
+                    <div className="h-48 w-full relative overflow-hidden bg-slate-900">
+                      <img 
+                        src={bannerImage} 
+                        alt={cat.name} 
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-90"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/30 to-transparent"></div>
+                      
+                      {/* Top Badges & Delete Button */}
+                      <div className="absolute top-3 left-3 right-3 flex justify-between items-center z-10">
+                        <span className={`px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider backdrop-blur-md shadow-sm border ${
+                          cat.price > 0 
+                            ? 'bg-amber-500/90 text-white border-amber-300/30' 
+                            : 'bg-emerald-500/90 text-white border-emerald-300/30'
+                        }`}>
+                          {cat.price > 0 ? `BDT ${cat.price}` : 'FREE COURSE'}
                         </span>
-                      )}
-                    </div>
-                    <h3 className={`text-base font-semibold leading-tight truncate ${isCompleted ? 'text-slate-400 line-through' : 'text-slate-800'}`}>
-                      {c.name}
-                    </h3>
-                    {c.tags && c.tags.length > 0 && (
-                      <div className="flex flex-wrap gap-1 mt-1.5">
-                        {c.tags.map((tag: string, tIdx: number) => (
-                          <span 
-                            key={tIdx} 
-                            className="text-[9px] font-bold uppercase tracking-wider bg-slate-100 text-slate-500 px-2 py-0.5 rounded-lg border border-slate-200/40 select-none"
-                          >
-                            #{tag}
-                          </span>
-                        ))}
+
+                        {/* Prominent Delete Button */}
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setCourseToDelete(cat);
+                          }}
+                          title="Delete Course"
+                          className="w-8 h-8 rounded-full bg-slate-900/70 hover:bg-red-600 text-white flex items-center justify-center transition-all backdrop-blur-md border border-white/20 hover:scale-110 cursor-pointer shadow-lg"
+                        >
+                          <Trash2 size={14} />
+                        </button>
                       </div>
-                    )}
+
+                      {/* Title & Info on Image */}
+                      <div className="absolute bottom-3 left-4 right-4 text-white">
+                        <h3 className="font-extrabold text-lg leading-snug line-clamp-1 drop-shadow-sm">{cat.name}</h3>
+                        <p className="text-xs text-slate-300 font-medium flex items-center gap-2 mt-0.5">
+                          <span>{cClasses.length} Video Lessons</span>
+                          <span>•</span>
+                          <span>{progressPct}% Completed</span>
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Card Content Body */}
+                    <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
+                      <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed">
+                        {cat.description || 'Interactive masterclass video module with comprehensive guides.'}
+                      </p>
+
+                      {/* Progress Bar */}
+                      <div>
+                        <div className="flex justify-between text-[11px] font-bold text-slate-500 mb-1.5">
+                          <span>Progress</span>
+                          <span>{completedCount} / {cClasses.length} Lessons</span>
+                        </div>
+                        <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                          <div 
+                            className="h-full bg-indigo-600 rounded-full transition-all duration-500" 
+                            style={{ width: `${progressPct}%` }}
+                          />
+                        </div>
+                      </div>
+
+                      {/* Action Button */}
+                      <div className="pt-2 flex items-center gap-2">
+                        <button
+                          onClick={() => {
+                            setSelectedCatId(cat.id);
+                            setViewMode('detail');
+                          }}
+                          className="flex-1 bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white font-bold py-2.5 px-4 rounded-xl text-xs transition-all duration-200 flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+                        >
+                          <PlayCircle size={16} /> Open Course
+                        </button>
+                        
+                        <button
+                          onClick={() => setCourseToDelete(cat)}
+                          className="p-2.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl transition-colors cursor-pointer"
+                          title="Delete Course"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    </div>
+                  </motion.div>
+                );
+              })}
+
+              {filteredCategories.length === 0 && (
+                <div className="col-span-full py-16 text-center bg-white rounded-3xl border border-dashed border-slate-200 shadow-sm p-8">
+                  <div className="w-16 h-16 bg-slate-100 text-slate-400 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                    <BookOpen size={28} />
                   </div>
-                  <div className="flex items-center gap-2 pr-2">
-                    {!hasPurchasedCourse ? (
-                      <span className="text-xs font-bold text-slate-400 flex items-center gap-1">
-                        Locked
-                      </span>
-                    ) : isCompleted ? (
-                      <span className="text-[10px] font-bold text-green-500 px-3 py-1 bg-green-50 rounded-lg">COMPLETE</span>
-                    ) : isAdmin ? (
-                      <button 
-                        onClick={() => toggleComplete(c.id)}
-                        className="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-600 px-4 py-2 rounded-lg transition-colors"
-                      >
-                        Mark Done
-                      </button>
-                    ) : (
-                      <button 
-                        onClick={() => onPlay(c.id)}
-                        className="text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-4 py-2 rounded-lg transition-colors"
-                      >
-                        Play
-                      </button>
-                    )}
-                    {isAdmin && (
-                      <button 
-                        onClick={() => removeClass(c.id)}
-                        className="text-slate-300 hover:text-red-500 transition-colors p-2"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    )}
-                  </div>
-                </motion.div>
-              )})}
-              {catClasses.length === 0 && (
-                <div className="py-12 text-center text-slate-500 bg-white rounded-2xl border border-dashed border-slate-200">
-                  No lessons added to this course yet.
+                  <h3 className="text-lg font-bold text-slate-800 mb-1">No Courses Found</h3>
+                  <p className="text-xs text-slate-500 max-w-sm mx-auto mb-6">Create a new course to start adding video lessons to your workspace.</p>
+                  <button
+                    onClick={() => setShowAddCourseModal(true)}
+                    className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-md transition-all inline-flex items-center gap-2"
+                  >
+                    <Plus size={16} /> Add Your First Course
+                  </button>
                 </div>
               )}
             </div>
           </div>
         ) : (
-          <div className="h-full flex items-center justify-center text-slate-400 font-medium">
-            Select or create a course to get started.
+          /* Single Course Detail Mode */
+          <div>
+            {selectedCat ? (
+              <div className="space-y-6 max-w-4xl mx-auto">
+                {/* Back button */}
+                <button
+                  onClick={() => setViewMode('catalog')}
+                  className="text-xs font-bold text-slate-600 hover:text-indigo-600 flex items-center gap-1.5 transition-colors bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-sm cursor-pointer"
+                >
+                  <ArrowLeft size={14} /> Back to Course Catalog
+                </button>
+
+                {/* Hero Header Card */}
+                <div className="bg-white rounded-3xl overflow-hidden shadow-sm border border-slate-200">
+                  <div className="w-full h-56 md:h-72 overflow-hidden relative bg-slate-950">
+                    <img 
+                      src={selectedCat.bannerUrl || PRESET_BANNERS[0].url} 
+                      alt={selectedCat.name} 
+                      className="w-full h-full object-cover opacity-90"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent flex flex-col justify-between p-6 md:p-8">
+                      {/* Top Action Buttons on Hero */}
+                      <div className="flex justify-between items-center">
+                        <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider backdrop-blur-md shadow-sm border ${
+                          isCoursePaid ? 'bg-amber-500/90 text-white border-amber-300/30' : 'bg-emerald-500/90 text-white border-emerald-300/30'
+                        }`}>
+                          {isCoursePaid ? `BDT ${selectedCat.price}` : 'FREE COURSE'}
+                        </span>
+
+                        {/* Prominent Red Delete Course Button */}
+                        <button
+                          onClick={() => setCourseToDelete(selectedCat)}
+                          className="px-3.5 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-xl transition-all shadow-lg flex items-center gap-2 cursor-pointer border border-red-400/30"
+                        >
+                          <Trash2 size={15} /> Delete Course
+                        </button>
+                      </div>
+
+                      {/* Bottom Banner Title */}
+                      <div>
+                        <h1 className="text-2xl md:text-4xl font-extrabold text-white tracking-tight drop-shadow-md">{selectedCat.name}</h1>
+                        <p className="text-slate-200 text-xs md:text-sm font-medium mt-2 max-w-2xl leading-relaxed">
+                          {selectedCat.description || 'Master this course with step-by-step video lessons and downloadable resources.'}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Header Sub-bar */}
+                  <div className="p-4 md:p-6 bg-slate-50 border-t border-slate-100 flex flex-wrap justify-between items-center gap-4">
+                    <div className="flex items-center gap-4 text-xs font-bold text-slate-600">
+                      <span>{catClasses.length} Lessons</span>
+                      <span>•</span>
+                      <span>Total Duration: {catClasses.reduce((acc: number, c: any) => acc + (c.duration || 0), 0)} mins</span>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <button
+                        onClick={() => setShowAddLessonForm(!showAddLessonForm)}
+                        className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl transition-colors shadow-sm flex items-center gap-2 cursor-pointer"
+                      >
+                        <Plus size={16} /> {showAddLessonForm ? 'Cancel Form' : 'Add Video Lesson'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Lock Warning for Paid Unpurchased Course */}
+                {!hasPurchasedCourse && (
+                  <div className="bg-amber-50 rounded-3xl p-6 md:p-8 border border-amber-200 shadow-sm space-y-4">
+                    <div className="flex items-center gap-3 text-amber-900 font-extrabold text-lg">
+                      <ShieldAlert size={22} className="text-amber-600" />
+                      Course Locked - Access Required
+                    </div>
+                    <p className="text-xs md:text-sm text-amber-800 leading-relaxed">
+                      To get full access to all video lessons in this course, please complete payment of <strong>BDT {selectedCat.price}</strong> and submit your transaction ID below.
+                    </p>
+                    
+                    <div className="max-w-md space-y-3 bg-white p-5 rounded-2xl border border-amber-100 shadow-sm">
+                      {adminSettings?.bankAccount && (
+                        <div className="p-3 bg-amber-50 rounded-xl border border-amber-200/60">
+                          <p className="text-[10px] text-amber-700 font-bold uppercase">Payment Number</p>
+                          <p className="font-mono text-sm font-bold text-amber-950">{adminSettings.bankAccount}</p>
+                        </div>
+                      )}
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">Transaction ID</label>
+                        <input 
+                          type="text"
+                          value={transactionId}
+                          onChange={(e) => setTransactionId(e.target.value)}
+                          placeholder="bKash / Nagad TrxID"
+                          className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        />
+                      </div>
+                      <button 
+                        onClick={handleBuy}
+                        className="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3 rounded-xl text-xs transition-colors shadow-sm flex justify-center items-center gap-2 cursor-pointer"
+                      >
+                        Send Payment Request via WhatsApp
+                      </button>
+                      {paymentSent && (
+                        <p className="text-xs text-emerald-600 text-center font-bold p-2 bg-emerald-50 rounded-lg">
+                          Payment details sent! Access will be granted shortly.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Add Video Lesson Form */}
+                <AnimatePresence>
+                  {showAddLessonForm && (
+                    <motion.div 
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
+                      className="bg-white rounded-3xl p-6 shadow-md border border-indigo-200 space-y-4"
+                    >
+                      <h3 className="text-base font-extrabold text-slate-800 flex items-center gap-2">
+                        <Plus size={18} className="text-indigo-600" /> Add New Video Lesson
+                      </h3>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <input 
+                          type="text" 
+                          value={url} 
+                          onChange={e => setUrl(e.target.value)}
+                          placeholder="YouTube Video URL *"
+                          className="md:col-span-2 px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 text-xs font-mono"
+                        />
+                        <input 
+                          type="text" 
+                          value={className} 
+                          onChange={e => setClassName(e.target.value)}
+                          placeholder="Lesson Title *"
+                          className="px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 text-xs font-medium"
+                        />
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <input 
+                          type="number" 
+                          value={classDuration} 
+                          onChange={e => setClassDuration(e.target.value)}
+                          placeholder="Duration (Minutes)"
+                          className="px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 text-xs"
+                        />
+                        <input 
+                          type="text" 
+                          value={classTags} 
+                          onChange={e => setClassTags(e.target.value)}
+                          placeholder="Tags (comma separated)"
+                          className="px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 text-xs"
+                        />
+                        <input 
+                          type="text" 
+                          value={classYear} 
+                          onChange={e => setClassYear(e.target.value)}
+                          placeholder="Year / Session (e.g. 2026)"
+                          className="px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 text-xs font-medium"
+                        />
+                      </div>
+                      <textarea 
+                        value={classDesc} 
+                        onChange={e => setClassDesc(e.target.value)}
+                        placeholder="Brief lesson description..."
+                        rows={2}
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 text-xs resize-none"
+                      />
+                      <div className="flex justify-end gap-2">
+                        <button 
+                          onClick={() => setShowAddLessonForm(false)}
+                          className="px-4 py-2 bg-slate-100 text-slate-600 rounded-xl text-xs font-bold hover:bg-slate-200"
+                        >
+                          Cancel
+                        </button>
+                        <button 
+                          onClick={addClass}
+                          disabled={!url || !className}
+                          className="px-5 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold hover:bg-indigo-700 disabled:opacity-50 flex items-center gap-2 cursor-pointer shadow-sm"
+                        >
+                          <Plus size={16} /> Save Lesson
+                        </button>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* Lessons List */}
+                <div className="space-y-3">
+                  <h3 className="text-lg font-bold text-slate-800 py-1">Lessons & Curriculum</h3>
+                  
+                  {catClasses.map((c: any, index: number) => {
+                    const isCompleted = completedClasses.includes(c.id);
+
+                    return (
+                      <motion.div 
+                        key={c.id}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className={`bg-white rounded-2xl p-4 shadow-sm border flex flex-col sm:flex-row gap-4 sm:items-center justify-between transition-all ${
+                          isCompleted ? 'border-slate-200 bg-slate-50/60' : 'border-slate-200/80 hover:border-indigo-300 hover:shadow-md'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3.5 min-w-0">
+                          <button 
+                            disabled={!hasPurchasedCourse}
+                            onClick={() => onPlay(c.id)}
+                            className={`w-11 h-11 rounded-2xl flex-shrink-0 flex items-center justify-center font-bold transition-all shadow-sm ${
+                              hasPurchasedCourse 
+                                ? 'bg-indigo-600 text-white hover:bg-indigo-700 hover:scale-105 cursor-pointer' 
+                                : 'bg-slate-100 text-slate-400'
+                            }`}
+                          >
+                            {isCompleted ? <CheckCircle2 size={20} className="text-white" /> : <PlayCircle size={22} />}
+                          </button>
+                          
+                          <div className="min-w-0">
+                            <div className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 mb-0.5 flex items-center gap-2 flex-wrap">
+                              <span>Lesson {index + 1} • {c.duration} mins</span>
+                              {c.year && (
+                                <span className="bg-amber-50 text-amber-800 border border-amber-200 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">
+                                  Year: {c.year}
+                                </span>
+                              )}
+                            </div>
+                            <h4 className={`text-sm font-bold truncate ${isCompleted ? 'text-slate-400 line-through' : 'text-slate-800'}`}>
+                              {c.name}
+                            </h4>
+                            {c.tags && c.tags.length > 0 && (
+                              <div className="flex flex-wrap gap-1 mt-1">
+                                {c.tags.map((tag: string, tIdx: number) => (
+                                  <span key={tIdx} className="text-[9px] font-bold uppercase tracking-wider bg-slate-100 text-slate-500 px-2 py-0.5 rounded-md border border-slate-200/50">
+                                    #{tag}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 flex-shrink-0">
+                          {hasPurchasedCourse && (
+                            <button 
+                              onClick={() => onPlay(c.id)}
+                              className="px-3.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs rounded-xl transition-colors cursor-pointer flex items-center gap-1"
+                            >
+                              <PlayCircle size={14} /> Play
+                            </button>
+                          )}
+
+                          <button 
+                            onClick={() => toggleComplete(c.id)}
+                            className={`px-3 py-1.5 text-xs font-bold rounded-xl transition-colors cursor-pointer ${
+                              isCompleted ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                            }`}
+                          >
+                            {isCompleted ? 'Done' : 'Mark Done'}
+                          </button>
+
+                          <button 
+                            onClick={() => removeClass(c.id)}
+                            title="Delete Lesson"
+                            className="p-2 text-slate-300 hover:text-red-500 transition-colors rounded-lg cursor-pointer"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
+                      </motion.div>
+                    );
+                  })}
+
+                  {catClasses.length === 0 && (
+                    <div className="py-12 text-center text-slate-500 bg-white rounded-2xl border border-dashed border-slate-200 p-6">
+                      <p className="text-sm font-bold text-slate-700 mb-1">No lessons added yet</p>
+                      <p className="text-xs text-slate-400 mb-4">Click &quot;Add Video Lesson&quot; above to populate this course.</p>
+                      <button
+                        onClick={() => setShowAddLessonForm(true)}
+                        className="px-4 py-2 bg-indigo-600 text-white text-xs font-bold rounded-xl hover:bg-indigo-700 inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Plus size={15} /> Add First Lesson
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="py-20 text-center text-slate-400 font-medium bg-white rounded-3xl border border-dashed border-slate-200">
+                Please select a course from the catalog to view lessons.
+              </div>
+            )}
           </div>
         )}
       </div>
+
+      {/* Delete Course Confirmation Modal */}
+      <AnimatePresence>
+        {courseToDelete && (
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm"
+          >
+            <motion.div 
+              initial={{ scale: 0.9, y: 20 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.9, y: 20 }}
+              className="bg-white rounded-3xl max-w-md w-full p-6 md:p-8 shadow-2xl border border-slate-100 relative overflow-hidden"
+            >
+              <div className="w-14 h-14 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center mx-auto mb-4">
+                <AlertTriangle size={28} />
+              </div>
+
+              <h3 className="text-xl font-extrabold text-slate-800 text-center mb-2">
+                Delete Course?
+              </h3>
+              
+              <p className="text-xs md:text-sm text-slate-600 text-center leading-relaxed mb-6">
+                Are you sure you want to delete <strong className="text-slate-900">&quot;{courseToDelete.name}&quot;</strong>? This will permanently remove the course and all associated video lessons.
+              </p>
+
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setCourseToDelete(null)}
+                  className="flex-1 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={confirmDeleteCategory}
+                  className="flex-1 py-3 bg-red-600 hover:bg-red-700 text-white font-bold text-xs rounded-xl shadow-md transition-all cursor-pointer flex items-center justify-center gap-2"
+                >
+                  <Trash2 size={16} /> Delete Course
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Create New Course Modal */}
+      <AnimatePresence>
+        {showAddCourseModal && (
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm"
+          >
+            <motion.div 
+              initial={{ scale: 0.9, y: 20 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.9, y: 20 }}
+              className="bg-white rounded-3xl max-w-lg w-full p-6 md:p-8 shadow-2xl border border-slate-100 space-y-5"
+            >
+              <div className="flex justify-between items-center pb-2 border-b border-slate-100">
+                <h3 className="text-lg font-extrabold text-slate-800 flex items-center gap-2">
+                  <Plus size={20} className="text-indigo-600" /> Create New Course
+                </h3>
+                <button 
+                  onClick={() => setShowAddCourseModal(false)}
+                  className="text-slate-400 hover:text-slate-700 text-sm font-bold bg-slate-100 rounded-full w-7 h-7 flex items-center justify-center"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Course Title *</label>
+                  <input 
+                    type="text" 
+                    value={newCatName}
+                    onChange={(e) => setNewCatName(e.target.value)}
+                    placeholder="e.g. AI & Python Masterclass"
+                    className="w-full px-4 py-3 rounded-xl border border-slate-200 text-xs font-semibold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Price (BDT)</label>
+                    <input 
+                      type="number" 
+                      value={newCatPrice}
+                      onChange={(e) => setNewCatPrice(e.target.value)}
+                      placeholder="0 for Free"
+                      className="w-full px-4 py-3 rounded-xl border border-slate-200 text-xs font-semibold focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">Cover Graphic Preset</label>
+                    <select
+                      value={newCatBanner}
+                      onChange={(e) => setNewCatBanner(e.target.value)}
+                      className="w-full px-3 py-3 rounded-xl border border-slate-200 text-xs font-semibold focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-white"
+                    >
+                      {PRESET_BANNERS.map((preset) => (
+                        <option key={preset.id} value={preset.url}>{preset.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Banner Preview */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Custom Image URL (Optional)</label>
+                  <input 
+                    type="text" 
+                    value={newCatBanner}
+                    onChange={(e) => setNewCatBanner(e.target.value)}
+                    placeholder="https://images.unsplash.com/..."
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:ring-2 focus:ring-indigo-500 focus:outline-none mb-2"
+                  />
+                  {newCatBanner && (
+                    <div className="h-28 rounded-xl overflow-hidden relative border border-slate-200 bg-slate-900">
+                      <img src={newCatBanner} alt="Preview" className="w-full h-full object-cover opacity-90" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 to-transparent flex items-end p-3">
+                        <span className="text-[10px] text-white font-bold uppercase tracking-wider">Graphic Cover Preview</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Description</label>
+                  <textarea 
+                    value={newCatDesc}
+                    onChange={(e) => setNewCatDesc(e.target.value)}
+                    placeholder="What will students learn in this course?"
+                    rows={2}
+                    className="w-full px-4 py-3 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none resize-none"
+                  />
+                </div>
+              </div>
+
+              <div className="flex gap-3 pt-2">
+                <button
+                  onClick={() => setShowAddCourseModal(false)}
+                  className="flex-1 py-3 bg-slate-100 text-slate-700 font-bold text-xs rounded-xl hover:bg-slate-200 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={addCategory}
+                  disabled={!newCatName.trim()}
+                  className="flex-1 py-3 bg-indigo-600 disabled:opacity-50 text-white font-bold text-xs rounded-xl hover:bg-indigo-700 shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Plus size={16} /> Create Course
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
