@@ -5,7 +5,7 @@ import {
   PlayCircle, Plus, CheckCircle2, Award, 
   Trash2, Download, Youtube, ListTodo, Users, Search,
   GraduationCap, BookOpen, UserCircle, Send, LayoutDashboard, BrainCircuit, HardDrive,
-  Cloud, CloudOff, RefreshCw, Loader2, Check, Settings,
+  Cloud, CloudOff, RefreshCw, Loader2, Check, Settings, Lock, ChevronRight,
   Sparkles, Image as ImageIcon, Filter, AlertTriangle, ArrowLeft, Eye, Grid, Layers, ShieldAlert
 } from 'lucide-react';
 import YouTube from 'react-youtube';
@@ -63,19 +63,123 @@ const getInitialState = <T,>(key: string, defaultValue: T): T => {
   return defaultValue;
 };
 
+const DEFAULT_CATEGORIES: Category[] = [
+  { 
+    id: 'cat-marketing', 
+    name: 'Digital Marketing & Growth Masterclass 🚀', 
+    price: 0,
+    bannerUrl: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=1200&auto=format&fit=crop',
+    description: 'Learn SEO, Social Media Marketing, Content Strategy, and PPC Advertising.'
+  },
+  { 
+    id: 'cat-design', 
+    name: 'UI/UX & Graphic Design Pro 🎨', 
+    price: 0,
+    bannerUrl: 'https://images.unsplash.com/photo-1581291518633-83b4ebd1d83e?q=80&w=1200&auto=format&fit=crop',
+    description: 'Master Figma, Adobe Photoshop, Color Theory, and Responsive Interface Design.'
+  },
+  { 
+    id: 'cat-webdev', 
+    name: 'Full Stack Web Development 💻', 
+    price: 0,
+    bannerUrl: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?q=80&w=1200&auto=format&fit=crop',
+    description: 'HTML5, CSS3, JavaScript, React, Node.js & Database Architecture from scratch.'
+  },
+  { 
+    id: 'cat-python-ai', 
+    name: 'Python, AI & Machine Learning 🤖', 
+    price: 1200,
+    bannerUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1200&auto=format&fit=crop',
+    description: 'Build Generative AI tools, Neural Networks, Python Automation, and Data Analytics.'
+  },
+  { 
+    id: 'cat-video', 
+    name: 'Video Editing & Content Creation 🎬', 
+    price: 0,
+    bannerUrl: 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?q=80&w=1200&auto=format&fit=crop',
+    description: 'Adobe Premiere Pro, CapCut, Motion Graphics, Sound Design and Storytelling.'
+  },
+  { 
+    id: 'cat-spoken', 
+    name: 'Spoken English & Professional Communication 🗣️', 
+    price: 0,
+    bannerUrl: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?q=80&w=1200&auto=format&fit=crop',
+    description: 'Fluency, Public Speaking, Business Presentations, and Interview Preparation.'
+  },
+  { 
+    id: 'cat-freelance', 
+    name: 'Freelancing & YouTube Automation 💰', 
+    price: 1500,
+    bannerUrl: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=1200&auto=format&fit=crop',
+    description: 'Upwork, Fiverr, YouTube Monetization, Client Outreach and Income Streams.'
+  },
+  { 
+    id: 'cat-cyber', 
+    name: 'Cyber Security & Ethical Hacking 🛡️', 
+    price: 2000,
+    bannerUrl: 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?q=80&w=1200&auto=format&fit=crop',
+    description: 'Network Defense, Ethical Hacking, Penetration Testing, and Data Protection.'
+  }
+];
+
+const DEFAULT_CLASSES: ClassItem[] = [
+  // Digital Marketing
+  { id: 'c1', categoryId: 'cat-marketing', youtubeUrl: 'https://www.youtube.com/watch?v=b4O8e-28qGk', videoId: 'b4O8e-28qGk', name: 'Digital Marketing 101 - Complete Overview', description: 'A complete introduction to digital marketing strategies and channel growth.', duration: 15, completed: false, order: 1, year: '2026', tags: ['Marketing', 'Intro', 'Growth'] },
+  { id: 'c2', categoryId: 'cat-marketing', youtubeUrl: 'https://www.youtube.com/watch?v=FqjYnoEXRyw', videoId: 'FqjYnoEXRyw', name: 'Advanced SEO & Google Ranking', description: 'Learn how to optimize website content to rank on Google search results.', duration: 20, completed: false, order: 2, year: '2026', tags: ['SEO', 'Google', 'Organic'] },
+  { id: 'c3', categoryId: 'cat-marketing', youtubeUrl: 'https://www.youtube.com/watch?v=pkp8BTh_6P4', videoId: 'pkp8BTh_6P4', name: 'Social Media Ad Campaign Mastery', description: 'Targeting, budgeting, and ad copy for Facebook and Instagram Ads.', duration: 25, completed: false, order: 3, year: '2026', tags: ['Meta Ads', 'Social Media'] },
+
+  // UI/UX Design
+  { id: 'c4', categoryId: 'cat-design', youtubeUrl: 'https://www.youtube.com/watch?v=rfscVS0vtbw', videoId: 'rfscVS0vtbw', name: 'Figma Fundamentals for Beginners', description: 'Learn essential Figma tools, frames, auto-layout, and components.', duration: 30, completed: false, order: 1, year: '2026', tags: ['Figma', 'UI Design'] },
+  { id: 'c5', categoryId: 'cat-design', youtubeUrl: 'https://www.youtube.com/watch?v=c9Wg6Cb_YlU', videoId: 'c9Wg6Cb_YlU', name: 'Color Theory & Design Typography', description: 'Understanding visual hierarchy, contrast ratios, and font choices.', duration: 18, completed: false, order: 2, year: '2026', tags: ['UX', 'Typography'] },
+
+  // Web Development
+  { id: 'c6', categoryId: 'cat-webdev', youtubeUrl: 'https://www.youtube.com/watch?v=kqtD5dpn9C8', videoId: 'kqtD5dpn9C8', name: 'Modern Web Development Roadmap', description: 'Overview of frontend, backend, APIs, and modern deployment tools.', duration: 22, completed: false, order: 1, year: '2026', tags: ['WebDev', 'React'] },
+  { id: 'c7', categoryId: 'cat-webdev', youtubeUrl: 'https://www.youtube.com/watch?v=1Rs2ND1ryYc', videoId: '1Rs2ND1ryYc', name: 'Building Responsive Interfaces with Tailwind CSS', description: 'Styling layout grids, flexboxes, and dark mode in modern web apps.', duration: 28, completed: false, order: 2, year: '2026', tags: ['CSS', 'Tailwind'] },
+
+  // Python & AI
+  { id: 'c8', categoryId: 'cat-python-ai', youtubeUrl: 'https://www.youtube.com/watch?v=ulprqHHWlng', videoId: 'ulprqHHWlng', name: 'Python Programming Essentials', description: 'Variables, loops, functions, and data structures in Python.', duration: 35, completed: false, order: 1, year: '2026', tags: ['Python', 'Coding'] },
+  { id: 'c9', categoryId: 'cat-python-ai', youtubeUrl: 'https://www.youtube.com/watch?v=30LWjhZ8A50', videoId: '30LWjhZ8A50', name: 'Generative AI & LLM Integration', description: 'How to build custom AI assistants using Gemini API and prompt engineering.', duration: 40, completed: false, order: 2, year: '2026', tags: ['AI', 'Gemini', 'LLM'] },
+
+  // Video Editing
+  { id: 'c10', categoryId: 'cat-video', youtubeUrl: 'https://www.youtube.com/watch?v=Ke90Tje7VS0', videoId: 'Ke90Tje7VS0', name: 'Video Editing Basics - Timeline & Cuts', description: 'Mastering timeline trimming, transitions, and audio syncing.', duration: 25, completed: false, order: 1, year: '2026', tags: ['Video', 'Premiere'] },
+
+  // Spoken English
+  { id: 'c11', categoryId: 'cat-spoken', youtubeUrl: 'https://www.youtube.com/watch?v=juKd26qkNAw', videoId: 'juKd26qkNAw', name: 'Fluent Spoken English in 30 Days', description: 'Daily conversation practice, pronunciation tips, and confidence building.', duration: 20, completed: false, order: 1, year: '2026', tags: ['English', 'Communication'] },
+
+  // Freelancing
+  { id: 'c12', categoryId: 'cat-freelance', youtubeUrl: 'https://www.youtube.com/watch?v=Y64Msm93W_c', videoId: 'Y64Msm93W_c', name: 'Upwork & Fiverr Profile Success', description: 'How to write winning proposals and secure high-paying global clients.', duration: 30, completed: false, order: 1, year: '2026', tags: ['Freelance', 'Income'] },
+
+  // Cyber Security
+  { id: 'c13', categoryId: 'cat-cyber', youtubeUrl: 'https://www.youtube.com/watch?v=inWWhr5tnEA', videoId: 'inWWhr5tnEA', name: 'Cyber Security Fundamentals', description: 'Introduction to networking, firewall defense, and online privacy.', duration: 32, completed: false, order: 1, year: '2026', tags: ['Cyber', 'Security'] }
+];
+
+function mergeCategories(primary: Category[] = [], secondary: Category[] = []): Category[] {
+  const map = new Map<string, Category>();
+  secondary.forEach(c => { if (c && c.id) map.set(c.id, c); });
+  primary.forEach(c => { if (c && c.id) map.set(c.id, c); });
+  return Array.from(map.values());
+}
+
+function mergeClasses(primary: ClassItem[] = [], secondary: ClassItem[] = []): ClassItem[] {
+  const map = new Map<string, ClassItem>();
+  secondary.forEach(c => { if (c && c.id) map.set(c.id, c); });
+  primary.forEach(c => { if (c && c.id) map.set(c.id, c); });
+  return Array.from(map.values());
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState<'dashboard' | 'categories' | 'category-detail' | 'courses' | 'classroom' | 'downloads' | 'todos' | 'clients' | 'profile'>('dashboard');
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   
-  const [categories, setCategories] = useState<Category[]>(() => getInitialState('categories', [
-    { id: 'cat-marketing', name: 'Marketing (Free Course) ��' },
-    { id: 'cat-design', name: 'Design (Free Course) ��' }
-  ]));
+  const [categories, setCategories] = useState<Category[]>(() => {
+    const saved = getInitialState<Category[]>('categories', []);
+    return mergeCategories(saved, DEFAULT_CATEGORIES);
+  });
   
-  const [classes, setClasses] = useState<ClassItem[]>(() => getInitialState('classes', [
-    { id: 'c1', categoryId: 'cat-marketing', youtubeUrl: 'https://www.youtube.com/watch?v=b4O8e-28qGk', videoId: 'b4O8e-28qGk', name: 'Digital Marketing 101', description: 'A complete introduction to digital marketing strategies.', duration: 15, completed: false, order: 1, year: '2026', tags: ['Marketing', 'Intro'] },
-    { id: 'c2', categoryId: 'cat-marketing', youtubeUrl: 'https://www.youtube.com/watch?v=FqjYnoEXRyw', videoId: 'FqjYnoEXRyw', name: 'Advanced SEO Techniques', description: 'Learn how to optimize your content for search engines.', duration: 20, completed: false, order: 2, year: '2026', tags: ['SEO', 'Google'] }
-  ]));
+  const [classes, setClasses] = useState<ClassItem[]>(() => {
+    const saved = getInitialState<ClassItem[]>('classes', []);
+    return mergeClasses(saved, DEFAULT_CLASSES);
+  });
   const [todos, setTodos] = useState<Todo[]>(() => getInitialState('todos', []));
   const [clients, setClients] = useState<ClientNeed[]>(() => getInitialState('clients', []));
   
@@ -125,17 +229,23 @@ export default function App() {
           setClients(userData.clients || []);
           setPurchasedClasses(userData.purchasedClasses || []);
           setCompletedClasses(userData.completedClasses || []);
-          if (isAdmin) {
-             setCategories(userData.categories || []);
-             setClasses(userData.classes || []);
-             setAdminSettings(userData.adminSettings || { whatsappNumber: '', bankAccount: '' });
-          }
+          
+          const mergedCats = mergeCategories(userData.categories || [], DEFAULT_CATEGORIES);
+          const mergedCls = mergeClasses(userData.classes || [], DEFAULT_CLASSES);
+          setCategories(mergedCats);
+          setClasses(mergedCls);
+
           if (userData.userName && userData.userName !== userName) {
             setUserName(userData.userName);
           }
           setCreatorName(userData.userName || userName);
         } else {
           // New User
+          const mergedCats = mergeCategories([], DEFAULT_CATEGORIES);
+          const mergedCls = mergeClasses([], DEFAULT_CLASSES);
+          setCategories(mergedCats);
+          setClasses(mergedCls);
+
           const newUserData: any = {
             userName,
             userNumber,
@@ -143,10 +253,10 @@ export default function App() {
             clients,
             purchasedClasses,
             completedClasses,
+            categories: mergedCats,
+            classes: mergedCls,
           };
           if (isAdmin) {
-            newUserData.categories = categories;
-            newUserData.classes = classes;
             newUserData.adminSettings = adminSettings || { whatsappNumber: "", bankAccount: "" };
           }
           await saveWorkspace(userNumber, newUserData);
@@ -157,8 +267,8 @@ export default function App() {
         if (!isAdmin) {
           const adminData = await getWorkspace(ADMIN_NUMBER);
           if (adminData && isSubscribed) {
-            setCategories(adminData.categories || []);
-            setClasses(adminData.classes || []);
+            setCategories(prev => mergeCategories(prev, adminData.categories || []));
+            setClasses(prev => mergeClasses(prev, adminData.classes || []));
             setAdminSettings(adminData.adminSettings || { whatsappNumber: '', bankAccount: '' });
           }
         }
@@ -174,11 +284,14 @@ export default function App() {
           setClients(freshData.clients || []);
           setPurchasedClasses(freshData.purchasedClasses || []);
           setCompletedClasses(freshData.completedClasses || []);
-          if (isAdmin) {
-             setCategories(freshData.categories || []);
-             setClasses(freshData.classes || []);
-             setAdminSettings(freshData.adminSettings || { whatsappNumber: '', bankAccount: '' });
+          
+          if (freshData.categories && freshData.categories.length > 0) {
+            setCategories(prev => mergeCategories(prev, freshData.categories));
           }
+          if (freshData.classes && freshData.classes.length > 0) {
+            setClasses(prev => mergeClasses(prev, freshData.classes));
+          }
+
           if (freshData.userName) {
             setUserName(freshData.userName);
             setCreatorName(freshData.userName);
@@ -190,15 +303,26 @@ export default function App() {
         if (!isAdmin) {
           unsubscribeAdmin = subscribeToWorkspace(ADMIN_NUMBER, (freshData) => {
             if (!isSubscribed) return;
-            setCategories(freshData.categories || []);
-            setClasses(freshData.classes || []);
+            if (freshData.categories && freshData.categories.length > 0) {
+              setCategories(prev => mergeCategories(prev, freshData.categories));
+            }
+            if (freshData.classes && freshData.classes.length > 0) {
+              setClasses(prev => mergeClasses(prev, freshData.classes));
+            }
             setAdminSettings(freshData.adminSettings || { whatsappNumber: '', bankAccount: '' });
           });
         }
 
-      } catch (error) {
-        console.error("Cloud synchronization error:", error);
-        setSyncStatus('error');
+      } catch (error: any) {
+        const msg = error?.message || String(error);
+        if (msg.includes('offline') || msg.includes('Could not reach Cloud Firestore')) {
+          console.warn("Cloud synchronization operating in offline mode.");
+          setSyncStatus('synced');
+          setIsSyncInitialized(true);
+        } else {
+          console.error("Cloud synchronization error:", error);
+          setSyncStatus('error');
+        }
       }
     };
 
@@ -249,9 +373,15 @@ export default function App() {
         
         setSyncStatus('synced');
         setLastSyncedAt(new Date().toISOString());
-      } catch (error) {
-        console.error("Auto-save to cloud failed:", error);
-        setSyncStatus('error');
+      } catch (error: any) {
+        const msg = error?.message || String(error);
+        if (msg.includes('offline') || msg.includes('Could not reach Cloud Firestore')) {
+          console.info("Auto-save queued locally for offline sync.");
+          setSyncStatus('synced');
+        } else {
+          console.error("Auto-save to cloud failed:", error);
+          setSyncStatus('error');
+        }
       }
     }, 1500); // 1.5s debounce
 
@@ -301,7 +431,8 @@ export default function App() {
   const resetAll = () => {
     localStorage.clear();
     setCategories([{ id: 'cat-marketing', name: 'Marketing (Free Course) ��' }, { id: 'cat-design', name: 'Design (Free Course) ��' }]);
-    setClasses([]);
+    setCategories(DEFAULT_CATEGORIES);
+    setClasses(DEFAULT_CLASSES);
     setTodos([]);
     setClients([]);
     setUserName('');
@@ -311,36 +442,48 @@ export default function App() {
 
   if (!isLoggedIn) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 relative overflow-hidden">
-        <div className="absolute top-0 inset-x-0 h-64 bg-indigo-600 rounded-b-[40%] shadow-lg"></div>
-        <div className="bg-white p-10 rounded-3xl shadow-xl w-full max-w-md relative z-10 border border-slate-100">
+      <div className="min-h-screen flex items-center justify-center bg-slate-950 text-slate-100 relative overflow-hidden font-sans p-4">
+        {/* Ambient Gradient Background Glows */}
+        <div className="absolute -top-40 -left-40 w-96 h-96 bg-indigo-600/20 rounded-full blur-3xl pointer-events-none"></div>
+        <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-purple-600/20 rounded-full blur-3xl pointer-events-none"></div>
+
+        <motion.div 
+          initial={{ opacity: 0, scale: 0.95, y: 10 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          className="bg-slate-900/90 backdrop-blur-2xl p-8 md:p-10 rounded-3xl shadow-2xl w-full max-w-md relative z-10 border border-slate-800/80"
+        >
           <div className="flex justify-center mb-6">
-            <div className="w-16 h-16 bg-indigo-600 rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-600/30 animate-bounce">
+            <div className="w-16 h-16 bg-gradient-to-tr from-indigo-600 via-purple-600 to-pink-500 rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-500/30">
               <GraduationCap size={36} className="text-white" />
             </div>
           </div>
-          <h1 className="text-3xl font-extrabold text-center text-slate-800 mb-2">SkillVault</h1>
-          <p className="text-center text-slate-500 font-medium mb-8">Please enter your academic credentials to proceed.</p>
           
-          <div className="space-y-6">
+          <h1 className="text-3xl font-extrabold text-center bg-gradient-to-r from-white via-slate-200 to-indigo-300 bg-clip-text text-transparent mb-2">
+            SkillFlow Pro
+          </h1>
+          <p className="text-center text-slate-400 text-sm font-medium mb-8">
+            Next-Gen Learning Academy & Course Suite
+          </p>
+          
+          <div className="space-y-5">
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-2">Full Name (পূর্ণ নাম)</label>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Full Name (পূর্ণ নাম)</label>
               <input 
                 type="text" 
                 value={loginName}
                 onChange={e => setLoginName(e.target.value)}
-                placeholder="e.g. Jane Doe"
-                className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium"
+                placeholder="e.g. Yeasin Shah"
+                className="w-full px-4 py-3.5 bg-slate-950/80 rounded-xl border border-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 font-medium text-slate-100 placeholder-slate-600 outline-none transition-all"
               />
             </div>
             <div>
-              <label className="block text-sm font-bold text-slate-700 mb-2">Identity / Registration Number (রেজিস্ট্রেশন নম্বর)</label>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Registration ID (রেজিস্ট্রেশন নম্বর)</label>
               <input 
                 type="text" 
                 value={loginNumber}
                 onChange={e => setLoginNumber(e.target.value)}
-                placeholder="e.g. ID-123456"
-                className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium"
+                placeholder="e.g. 556677 or ID-101"
+                className="w-full px-4 py-3.5 bg-slate-950/80 rounded-xl border border-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 font-medium text-slate-100 placeholder-slate-600 outline-none transition-all"
                 onKeyDown={e => {
                   if (e.key === 'Enter' && loginName.trim() && loginNumber.trim()) {
                     setUserName(loginName.trim());
@@ -350,176 +493,290 @@ export default function App() {
                 }}
               />
             </div>
+
+            {/* Admin Quick Switch Helper */}
+            <div className="flex gap-2 text-xs">
+              <button 
+                type="button"
+                onClick={() => { setLoginName('yeasinshah'); setLoginNumber('556677'); }}
+                className="flex-1 py-1.5 px-2 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 border border-indigo-500/20 rounded-lg text-center font-bold transition-all"
+              >
+                ⚡ Fill Admin Login
+              </button>
+              <button 
+                type="button"
+                onClick={() => { setLoginName('Student User'); setLoginNumber('STU-101'); }}
+                className="flex-1 py-1.5 px-2 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 rounded-lg text-center font-bold transition-all"
+              >
+                👤 Fill Student Login
+              </button>
+            </div>
+
             <button 
               onClick={() => {
                 if (loginName.trim() && loginNumber.trim()) {
                   setUserName(loginName.trim());
-                    setUserNumber(loginNumber.trim());
-                    setActiveTab('dashboard');
+                  setUserNumber(loginNumber.trim());
+                  setActiveTab('dashboard');
                 } else {
-                  alert("Both Name and Identity Number are required to enter the class.");
+                  alert("Please enter both your Name and Registration Number.");
                 }
               }}
-              className="w-full py-3 bg-indigo-600 text-white rounded-xl font-bold hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-600/20 cursor-pointer flex items-center justify-center gap-2"
+              className="w-full py-4 bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-500 hover:from-indigo-500 hover:to-purple-500 text-white font-bold rounded-xl transition-all shadow-lg shadow-indigo-600/30 cursor-pointer flex items-center justify-center gap-2 text-base mt-2"
             >
-              Enter Academy
+              Enter Classroom Platform <ChevronRight size={18} />
             </button>
-            <div className="bg-slate-50 border border-slate-100 p-4 rounded-xl text-xs text-slate-500 space-y-2 leading-relaxed">
-              <p className="font-bold text-slate-700 flex items-center gap-1.5">
-                <Cloud size={12} className="text-indigo-600 animate-pulse" />
-                Multi-Device Synchronization (মাল্টি-ডিভাইস সিঙ্ক)
+
+            <div className="bg-slate-950/60 border border-slate-800/60 p-4 rounded-xl text-xs text-slate-400 space-y-2 leading-relaxed">
+              <p className="font-bold text-slate-200 flex items-center gap-1.5">
+                <Cloud size={14} className="text-emerald-400 animate-pulse" />
+                Firestore Cloud Auto-Sync Enabled
               </p>
               <p>
-                <strong>Students / Users:</strong> Log in with the registration number assigned by your course owner to instantly download and view all classes.
-              </p>
-              <p>
-                <strong>কোর্স শিক্ষার্থী:</strong> শিক্ষক/কোর্সের মালিকের দেওয়া রেজিস্ট্রেশন নম্বর দিয়ে প্রবেশ করুন, তার যুক্ত করা সকল কোর্স ও ক্লাস স্বয়ংক্রিয়ভাবে লোড হয়ে যাবে।
+                Logging in syncs your purchased courses, offline downloads, todo list, and learning progress across Mobile, Laptop, and Desktop instantly.
               </p>
             </div>
           </div>
-        </div>
+        </motion.div>
       </div>
     );
   }
 
   if (isLoggedIn && !isSyncInitialized) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 relative overflow-hidden">
-        <div className="absolute top-0 inset-x-0 h-64 bg-indigo-600 rounded-b-[40%] shadow-lg"></div>
-        <div className="bg-white p-10 rounded-3xl shadow-xl w-full max-w-md relative z-10 border border-slate-100 text-center flex flex-col items-center">
+      <div className="min-h-screen flex items-center justify-center bg-slate-950 text-slate-100 relative overflow-hidden font-sans">
+        <div className="bg-slate-900/90 backdrop-blur-2xl p-10 rounded-3xl shadow-2xl w-full max-w-md border border-slate-800 text-center flex flex-col items-center">
           <div className="flex justify-center mb-6">
             <motion.div 
               animate={{ rotate: 360 }}
               transition={{ repeat: Infinity, duration: 1.5, ease: "linear" }}
-              className="w-16 h-16 border-4 border-indigo-600 border-t-transparent rounded-full flex items-center justify-center shadow-lg"
+              className="w-16 h-16 border-4 border-indigo-500 border-t-transparent rounded-full flex items-center justify-center shadow-lg shadow-indigo-500/20"
             />
           </div>
-          <h2 className="text-2xl font-bold text-slate-800 mb-2">Connecting to SkillVault Cloud...</h2>
-          <p className="text-slate-500 text-sm mb-4">Retrieving your synchronized courses, class schedules, and tasks.</p>
-          <div className="text-xs text-indigo-600 font-bold bg-indigo-50 py-1.5 px-3 rounded-full inline-block">
-            User: {userNumber}
+          <h2 className="text-2xl font-extrabold text-white mb-2">Connecting to SkillFlow Cloud...</h2>
+          <p className="text-slate-400 text-sm mb-4">Retrieving your synchronized courses, class schedules, and saved lessons.</p>
+          <div className="text-xs font-mono font-bold text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 py-1.5 px-4 rounded-full inline-block">
+            User ID: {userNumber}
           </div>
         </div>
       </div>
     );
   }
 
+  const downloadedCount = classes.filter((c: any) => c.isDownloaded).length;
+  const pendingTodosCount = todos.filter((t: any) => !t.completed).length;
+
   return (
-    <div className="flex flex-col h-screen bg-slate-50 text-slate-900 overflow-hidden font-sans">
-      <div className="zigzag-path"></div>
+    <div className="flex h-screen bg-slate-950 text-slate-100 overflow-hidden font-sans">
       {showConfetti && <Confetti className="z-50" />}
-      
-      {/* Top Navigation */}
-      <header className="h-16 bg-white border-b border-slate-200 flex items-center justify-between px-6 z-30 flex-shrink-0 shadow-sm relative">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 bg-indigo-600 rounded-lg flex items-center justify-center shadow-md">
-            <GraduationCap size={18} className="text-white" />
+
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:flex flex-col w-72 bg-slate-900/90 backdrop-blur-2xl border-r border-slate-800/80 p-5 flex-shrink-0 justify-between z-40">
+        <div className="space-y-6">
+          {/* Logo & Platform Name */}
+          <div className="flex items-center gap-3 px-2 py-1">
+            <div className="w-10 h-10 bg-gradient-to-tr from-indigo-600 via-purple-600 to-pink-500 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-500/20">
+              <GraduationCap size={22} className="text-white" />
+            </div>
+            <div>
+              <span className="text-lg font-black tracking-tight bg-gradient-to-r from-white via-slate-100 to-indigo-300 bg-clip-text text-transparent block">
+                SkillFlow Pro
+              </span>
+              <span className="text-[10px] uppercase tracking-widest font-bold text-indigo-400 block -mt-1">
+                Academy Platform
+              </span>
+            </div>
           </div>
-          <span className="text-xl font-extrabold tracking-tight text-slate-900">SkillVault</span>
+
+          {/* Navigation Items */}
+          <nav className="space-y-1.5 pt-2">
+            <MenuButton active={activeTab === 'dashboard'} onClick={() => setActiveTab('dashboard')} icon={<LayoutDashboard size={18}/>}>
+              Dashboard
+            </MenuButton>
+            <MenuButton active={activeTab === 'courses' || activeTab === 'category-detail'} onClick={() => setActiveTab('courses')} icon={<BookOpen size={18}/>}>
+              All Courses
+            </MenuButton>
+            {activeTab === 'classroom' && (
+              <MenuButton active={true} onClick={() => {}} icon={<Youtube size={18}/>}>
+                Classroom Player
+              </MenuButton>
+            )}
+            <MenuButton active={activeTab === 'downloads'} onClick={() => setActiveTab('downloads')} icon={<HardDrive size={18}/>} badge={downloadedCount}>
+              Offline Hub
+            </MenuButton>
+            <MenuButton active={activeTab === 'todos'} onClick={() => setActiveTab('todos')} icon={<CheckCircle2 size={18}/>} badge={pendingTodosCount}>
+              Study Planner
+            </MenuButton>
+            {isAdmin && (
+              <MenuButton active={activeTab === 'clients'} onClick={() => setActiveTab('clients')} icon={<Users size={18}/>}>
+                User Access
+              </MenuButton>
+            )}
+            <MenuButton active={activeTab === 'profile'} onClick={() => setActiveTab('profile')} icon={<UserCircle size={18}/>}>
+              My Profile
+            </MenuButton>
+          </nav>
         </div>
-        
-        <div className="flex items-center gap-4">
-          {/* Real-time Cloud Sync Badge */}
-          <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-50 border border-slate-100 text-xs font-bold select-none">
-            {syncStatus === 'loading' || syncStatus === 'syncing' ? (
-              <>
-                <Loader2 size={13} className="text-indigo-600 animate-spin animate-duration-1000" />
-                <span className="text-indigo-600 hidden md:inline">Syncing to Cloud...</span>
-              </>
-            ) : syncStatus === 'error' ? (
-              <>
-                <CloudOff size={13} className="text-red-500" />
-                <span className="text-red-500 hidden md:inline">Cloud Offline</span>
-              </>
-            ) : (
-              <>
-                <Cloud size={13} className="text-green-500" />
-                <span className="text-green-600 hidden md:inline">Synced</span>
-              </>
+
+        {/* Sidebar Footer User Card */}
+        <div className="pt-4 border-t border-slate-800/80 space-y-3">
+          <div className="bg-slate-950/80 p-3 rounded-2xl border border-slate-800 flex items-center justify-between">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-purple-600 text-white font-bold flex items-center justify-center flex-shrink-0 text-sm shadow-md">
+                {userName.charAt(0).toUpperCase()}
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-white truncate">{userName}</p>
+                <p className="text-[10px] text-slate-400 font-mono truncate">ID: {userNumber}</p>
+              </div>
+            </div>
+            {isAdmin && (
+              <span className="text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2 py-0.5 rounded-md uppercase">
+                Admin
+              </span>
             )}
           </div>
 
-          <div className="relative">
-            <button 
-              onClick={() => { setMenuOpen(!menuOpen); setShowResetConfirm(false); }} 
-              className="flex items-center gap-2 px-4 py-2 hover:bg-slate-100 rounded-full transition-colors cursor-pointer"
-            >
-              <div className="w-8 h-8 bg-indigo-100 text-indigo-700 rounded-full flex items-center justify-center font-bold text-sm">
-                {userName.charAt(0).toUpperCase()}
-              </div>
-              <span className="font-bold text-sm hidden sm:block text-slate-700">Options</span>
-              <div className="flex gap-1">
-                 <span className="w-1.5 h-1.5 bg-slate-400 rounded-full"></span>
-                 <span className="w-1.5 h-1.5 bg-slate-400 rounded-full"></span>
-                 <span className="w-1.5 h-1.5 bg-slate-400 rounded-full"></span>
-              </div>
-            </button>
-            
-            <AnimatePresence>
-              {menuOpen && (
-                <motion.div 
-                  initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                  className="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-slate-100 overflow-hidden flex flex-col py-2 z-50 origin-top-right"
-                >
-                  <div className="px-4 py-3 border-b border-slate-100 mb-2">
-                    <div className="font-bold text-slate-800 truncate">{userName}</div>
-                    <div className="text-xs text-slate-500 truncate">ID: {userNumber}</div>
-                  </div>
-                  
-                  <MenuButton active={activeTab === 'dashboard'} onClick={() => { setActiveTab('dashboard'); setMenuOpen(false); }} icon={<LayoutDashboard size={18}/>}>Dashboard</MenuButton>
-                  <MenuButton active={activeTab === 'courses'} onClick={() => { setActiveTab('courses'); setMenuOpen(false); }} icon={<BookOpen size={18}/>}>Courses</MenuButton>
-                  {activeTab === 'classroom' && (
-                    <MenuButton active={true} onClick={() => setMenuOpen(false)} icon={<Youtube size={18}/>}>Classroom</MenuButton>
-                  )}
-                  <MenuButton active={activeTab === 'downloads'} onClick={() => { setActiveTab('downloads'); setMenuOpen(false); }} icon={<HardDrive size={18}/>}>Downloads</MenuButton>
-                  <MenuButton active={activeTab === 'todos'} onClick={() => { setActiveTab('todos'); setMenuOpen(false); }} icon={<CheckCircle2 size={18}/>}>Goals</MenuButton>
-                  {isAdmin && (
-                    <MenuButton active={activeTab === 'clients'} onClick={() => { setActiveTab('clients'); setMenuOpen(false); }} icon={<Users size={18}/>}>User Access</MenuButton>
-                  )}
-                  <MenuButton active={activeTab === 'profile'} onClick={() => { setActiveTab('profile'); setMenuOpen(false); }} icon={<UserCircle size={18}/>}>Profile Settings</MenuButton>
-                  
-                  <div className="border-t border-slate-100 mt-2 pt-2">
-                    <button 
-                      onClick={() => {
-                        // Secure Log Out / Switch User
-                        setUserName('');
-                        setUserNumber('');
-                        setIsSyncInitialized(false);
-                        localStorage.removeItem('userName');
-                        localStorage.removeItem('userNumber');
-                        setMenuOpen(false);
-                      }} 
-                      className="w-full px-4 py-2 text-left text-sm font-bold text-slate-500 hover:bg-slate-50 hover:text-indigo-600 flex items-center gap-2 transition-colors cursor-pointer"
-                    >
-                      <Users size={16} /> Switch User / Log Out
-                    </button>
-
-                    {!showResetConfirm ? (
-                      <button onClick={() => setShowResetConfirm(true)} className="w-full px-4 py-2 text-left text-sm font-bold text-slate-400 hover:bg-slate-50 hover:text-red-600 flex items-center gap-2 transition-colors">
-                        <Trash2 size={16} /> Reset App Data
-                      </button>
-                    ) : (
-                      <div className="px-4 py-2 flex flex-col gap-2 bg-red-50/50">
-                        <span className="text-xs font-bold text-red-500">Reset local cache?</span>
-                        <div className="flex gap-2">
-                          <button onClick={() => { resetAll(); setShowResetConfirm(false); setMenuOpen(false); }} className="flex-1 text-center py-1 text-xs font-bold bg-red-100 text-red-600 rounded">Yes</button>
-                          <button onClick={() => setShowResetConfirm(false)} className="flex-1 text-center py-1 text-xs font-bold bg-slate-100 text-slate-600 rounded">No</button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
+          <button 
+            onClick={() => {
+              setUserName('');
+              setUserNumber('');
+              setIsSyncInitialized(false);
+              localStorage.removeItem('userName');
+              localStorage.removeItem('userNumber');
+            }}
+            className="w-full py-2 px-3 text-xs font-bold text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer border border-slate-800/50"
+          >
+            <Users size={14} /> Switch Account
+          </button>
         </div>
-      </header>
+      </aside>
 
-      {/* Main Content Area */}
-      <main className="flex-1 h-full overflow-y-auto relative bg-slate-50">
-        <AnimatePresence mode="wait">
+      {/* Main Content & Top Header Wrapper */}
+      <div className="flex-1 flex flex-col h-full overflow-hidden">
+        {/* Top Header */}
+        <header className="h-16 bg-slate-900/80 backdrop-blur-xl border-b border-slate-800/80 flex items-center justify-between px-4 md:px-8 z-30 flex-shrink-0">
+          <div className="flex items-center gap-3">
+            {/* Mobile Drawer Trigger */}
+            <button 
+              onClick={() => setMenuOpen(!menuOpen)}
+              className="lg:hidden p-2 text-slate-400 hover:text-white bg-slate-800/80 rounded-xl cursor-pointer"
+            >
+              <Grid size={20} />
+            </button>
+
+            <div className="hidden sm:flex items-center gap-2 text-xs font-bold text-slate-400 uppercase tracking-wider">
+              <span className="text-indigo-400 font-bold">SkillFlow Academy</span>
+              <span>/</span>
+              <span className="text-slate-200 capitalize">{activeTab.replace('-', ' ')}</span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 md:gap-4">
+            {/* Real-time Cloud Sync Badge */}
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-950/80 border border-slate-800 text-xs font-medium">
+              {syncStatus === 'loading' || syncStatus === 'syncing' ? (
+                <>
+                  <Loader2 size={14} className="text-indigo-400 animate-spin" />
+                  <span className="text-indigo-300 font-medium hidden sm:inline">Syncing Cloud...</span>
+                </>
+              ) : syncStatus === 'error' ? (
+                <>
+                  <CloudOff size={14} className="text-rose-400" />
+                  <span className="text-rose-400 font-medium hidden sm:inline">Offline Mode</span>
+                </>
+              ) : (
+                <>
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                  <span className="text-emerald-400 font-medium hidden sm:inline">Cloud Synced</span>
+                </>
+              )}
+            </div>
+
+            {/* Quick Actions / Reset */}
+            {!showResetConfirm ? (
+              <button 
+                onClick={() => setShowResetConfirm(true)} 
+                className="p-2 text-slate-500 hover:text-rose-400 hover:bg-slate-800 rounded-xl transition-all cursor-pointer"
+                title="Reset Local Cache"
+              >
+                <Trash2 size={16} />
+              </button>
+            ) : (
+              <div className="flex items-center gap-1 bg-rose-500/10 border border-rose-500/20 px-2 py-1 rounded-xl text-xs">
+                <span className="text-rose-400 font-bold text-[10px] mr-1">Reset?</span>
+                <button onClick={() => { resetAll(); setShowResetConfirm(false); }} className="px-2 py-0.5 bg-rose-600 text-white rounded font-bold">Yes</button>
+                <button onClick={() => setShowResetConfirm(false)} className="px-2 py-0.5 bg-slate-800 text-slate-300 rounded font-bold">No</button>
+              </div>
+            )}
+          </div>
+        </header>
+
+        {/* Mobile Slide Drawer Menu */}
+        <AnimatePresence>
+          {menuOpen && (
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 lg:hidden flex"
+              onClick={() => setMenuOpen(false)}
+            >
+              <motion.div 
+                initial={{ x: '-100%' }}
+                animate={{ x: 0 }}
+                exit={{ x: '-100%' }}
+                transition={{ type: "spring", damping: 25, stiffness: 200 }}
+                className="w-72 bg-slate-900 border-r border-slate-800 p-6 h-full flex flex-col justify-between"
+                onClick={e => e.stopPropagation()}
+              >
+                <div className="space-y-6">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 bg-indigo-600 rounded-xl flex items-center justify-center">
+                        <GraduationCap size={20} className="text-white" />
+                      </div>
+                      <span className="text-base font-extrabold text-white">SkillFlow Pro</span>
+                    </div>
+                    <button onClick={() => setMenuOpen(false)} className="text-slate-400 text-lg">✕</button>
+                  </div>
+
+                  <nav className="space-y-2">
+                    <MenuButton active={activeTab === 'dashboard'} onClick={() => { setActiveTab('dashboard'); setMenuOpen(false); }} icon={<LayoutDashboard size={18}/>}>
+                      Dashboard
+                    </MenuButton>
+                    <MenuButton active={activeTab === 'courses'} onClick={() => { setActiveTab('courses'); setMenuOpen(false); }} icon={<BookOpen size={18}/>}>
+                      All Courses
+                    </MenuButton>
+                    <MenuButton active={activeTab === 'downloads'} onClick={() => { setActiveTab('downloads'); setMenuOpen(false); }} icon={<HardDrive size={18}/>} badge={downloadedCount}>
+                      Offline Hub
+                    </MenuButton>
+                    <MenuButton active={activeTab === 'todos'} onClick={() => { setActiveTab('todos'); setMenuOpen(false); }} icon={<CheckCircle2 size={18}/>} badge={pendingTodosCount}>
+                      Study Planner
+                    </MenuButton>
+                    {isAdmin && (
+                      <MenuButton active={activeTab === 'clients'} onClick={() => { setActiveTab('clients'); setMenuOpen(false); }} icon={<Users size={18}/>}>
+                        User Access
+                      </MenuButton>
+                    )}
+                    <MenuButton active={activeTab === 'profile'} onClick={() => { setActiveTab('profile'); setMenuOpen(false); }} icon={<UserCircle size={18}/>}>
+                      My Profile
+                    </MenuButton>
+                  </nav>
+                </div>
+
+                <div className="pt-4 border-t border-slate-800 space-y-2">
+                  <p className="text-xs font-bold text-white">{userName}</p>
+                  <p className="text-[10px] text-slate-400 font-mono">Registration: {userNumber}</p>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Main Content Area */}
+        <main className="flex-1 h-full overflow-y-auto relative bg-slate-950 text-slate-100 p-4 md:p-8">
+          <AnimatePresence mode="wait">
           {activeTab === 'dashboard' && (
             <DashboardView 
               key="dashboard"
@@ -602,81 +859,90 @@ export default function App() {
           )}
         </AnimatePresence>
       </main>
+      </div>
 
       {/* Certificate Modal */}
       <AnimatePresence>
-
-        {showCertificate && (() => {
-          return (
+        {showCertificate && (
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/90 backdrop-blur-sm"
+          >
             <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/90 backdrop-blur-sm"
+              initial={{ scale: 0.9, y: 20 }}
+              animate={{ scale: 1, y: 0 }}
+              className="bg-white rounded-xl w-full max-w-4xl shadow-2xl relative overflow-hidden"
             >
-              <motion.div 
-                initial={{ scale: 0.9, y: 20 }}
-                animate={{ scale: 1, y: 0 }}
-                className="bg-white rounded-xl w-full max-w-4xl shadow-2xl relative overflow-hidden"
+              <button 
+                onClick={() => setShowCertificate(false)}
+                className="absolute top-4 right-4 text-slate-400 hover:text-slate-800 bg-slate-100 p-2 rounded-full z-20 cursor-pointer"
               >
-                <button 
-                  onClick={() => setShowCertificate(false)}
-                  className="absolute top-4 right-4 text-slate-400 hover:text-slate-800 bg-slate-100 p-2 rounded-full z-20"
-                >
-                  ✕
-                </button>
+                ✕
+              </button>
+              
+              <div className="p-8 md:p-12 border-[12px] md:border-[20px] border-slate-900 bg-amber-50/30 w-full text-center relative overflow-hidden min-h-[500px] flex flex-col items-center justify-center">
+                {/* Decorative elements */}
+                <div className="absolute top-0 left-0 w-32 h-32 border-b-[8px] border-r-[8px] border-indigo-900 rounded-br-full opacity-10"></div>
+                <div className="absolute bottom-0 right-0 w-32 h-32 border-t-[8px] border-l-[8px] border-indigo-900 rounded-tl-full opacity-10"></div>
                 
-                <div className="p-8 md:p-12 border-[12px] md:border-[20px] border-slate-900 bg-amber-50/30 w-full text-center relative overflow-hidden min-h-[500px] flex flex-col items-center justify-center">
-                  {/* Decorative elements */}
-                  <div className="absolute top-0 left-0 w-32 h-32 border-b-[8px] border-r-[8px] border-indigo-900 rounded-br-full opacity-10"></div>
-                  <div className="absolute bottom-0 right-0 w-32 h-32 border-t-[8px] border-l-[8px] border-indigo-900 rounded-tl-full opacity-10"></div>
-                  
-                  <Award className="w-16 h-16 text-indigo-600 mb-6" />
-                  <h2 className="text-3xl md:text-5xl font-serif text-slate-900 font-extrabold uppercase tracking-widest mb-2">Certificate</h2>
-                  <h3 className="text-lg md:text-xl font-serif text-slate-600 uppercase tracking-widest mb-8">of Completion</h3>
-                  
-                  <p className="text-xs md:text-sm text-slate-500 uppercase tracking-widest mb-4">This is proudly presented to</p>
-                  <h1 className="text-2xl md:text-4xl font-serif text-indigo-900 font-bold mb-4 border-b-2 border-indigo-200 pb-2 inline-block px-12">{certificateData?.userName || userName}</h1>
-                  
-                  <p className="text-xs md:text-sm text-slate-500 uppercase tracking-widest mb-4 mt-6">For successfully completing the course</p>
-                  <h2 className="text-xl md:text-2xl font-serif text-slate-800 font-bold mb-12 max-w-2xl">{certificateData?.courseName || "The Complete Masterclass"}</h2>
-                  
-                  <div className="flex flex-col md:flex-row justify-between items-center md:items-end w-full px-4 md:px-12 mt-8 gap-8 md:gap-0">
-                     <div className="text-center border-t border-slate-300 pt-2 w-48 order-2 md:order-1">
-                       <p className="font-serif text-slate-800 font-bold">{certificateData?.date || new Date().toLocaleDateString()}</p>
-                       <p className="text-xs text-slate-500 uppercase mt-1">Date</p>
-                     </div>
-                     <div className="w-24 h-24 rounded-full border-4 border-yellow-500 flex items-center justify-center relative order-1 md:order-2 shadow-lg">
-                        <div className="absolute inset-0 bg-yellow-50 rounded-full opacity-90"></div>
-                        <Award className="text-yellow-600 w-10 h-10 relative z-10" />
-                     </div>
-                     <div className="text-center border-t border-slate-300 pt-2 w-48 order-3">
-                       <p className="font-serif text-slate-800 font-bold italic text-lg">{creatorName || 'Instructor'}</p>
-                       <p className="text-xs text-slate-500 uppercase mt-1">Authorized Signature</p>
-                     </div>
-                  </div>
+                <Award className="w-16 h-16 text-indigo-600 mb-6" />
+                <h2 className="text-3xl md:text-5xl font-serif text-slate-900 font-extrabold uppercase tracking-widest mb-2">Certificate</h2>
+                <h3 className="text-lg md:text-xl font-serif text-slate-600 uppercase tracking-widest mb-8">of Completion</h3>
+                
+                <p className="text-xs md:text-sm text-slate-500 uppercase tracking-widest mb-4">This is proudly presented to</p>
+                <h1 className="text-2xl md:text-4xl font-serif text-indigo-900 font-bold mb-4 border-b-2 border-indigo-200 pb-2 inline-block px-12">{certificateData?.userName || userName}</h1>
+                
+                <p className="text-xs md:text-sm text-slate-500 uppercase tracking-widest mb-4 mt-6">For successfully completing the course</p>
+                <h2 className="text-xl md:text-2xl font-serif text-slate-800 font-bold mb-12 max-w-2xl">{certificateData?.courseName || "The Complete Masterclass"}</h2>
+                
+                <div className="flex flex-col md:flex-row justify-between items-center md:items-end w-full px-4 md:px-12 mt-8 gap-8 md:gap-0">
+                   <div className="text-center border-t border-slate-300 pt-2 w-48 order-2 md:order-1">
+                     <p className="font-serif text-slate-800 font-bold">{certificateData?.date || new Date().toLocaleDateString()}</p>
+                     <p className="text-xs text-slate-500 uppercase mt-1">Date</p>
+                   </div>
+                   <div className="w-24 h-24 rounded-full border-4 border-yellow-500 flex items-center justify-center relative order-1 md:order-2 shadow-lg">
+                      <div className="absolute inset-0 bg-yellow-50 rounded-full opacity-90"></div>
+                      <Award className="text-yellow-600 w-10 h-10 relative z-10" />
+                   </div>
+                   <div className="text-center border-t border-slate-300 pt-2 w-48 order-3">
+                     <p className="font-serif text-slate-800 font-bold italic text-lg">{creatorName || 'Instructor'}</p>
+                     <p className="text-xs text-slate-500 uppercase mt-1">Authorized Signature</p>
+                   </div>
                 </div>
-              </motion.div>
+              </div>
             </motion.div>
-          );
-        })}
+          </motion.div>
+        )}
       </AnimatePresence>
     </div>
   );
 }
 
-function MenuButton({ active, onClick, children, icon }: any) {
+function MenuButton({ active, onClick, children, icon, badge }: any) {
   return (
     <button 
       onClick={onClick}
-      className={`w-full flex items-center gap-3 px-4 py-2.5 transition-all text-sm font-bold text-left ${
-        active ? 'bg-indigo-50 text-indigo-700' : 'hover:bg-slate-50 text-slate-700 hover:text-slate-900'
+      className={`w-full flex items-center justify-between px-4 py-3 rounded-xl transition-all text-sm font-semibold text-left cursor-pointer ${
+        active 
+          ? 'bg-gradient-to-r from-indigo-600/30 to-purple-600/20 text-indigo-300 border border-indigo-500/30 shadow-md shadow-indigo-500/10 font-bold' 
+          : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent'
       }`}
     >
-      <div className={`${active ? 'text-indigo-600' : 'text-slate-400'}`}>
-        {icon}
+      <div className="flex items-center gap-3">
+        <div className={active ? 'text-indigo-400' : 'text-slate-500'}>
+          {icon}
+        </div>
+        <span>{children}</span>
       </div>
-      {children}
+      {badge !== undefined && (
+        <span className={`text-xs px-2 py-0.5 rounded-full font-mono font-bold ${
+          active ? 'bg-indigo-500 text-white' : 'bg-slate-800 text-slate-400 border border-slate-700'
+        }`}>
+          {badge}
+        </span>
+      )}
     </button>
   );
 }
@@ -691,62 +957,75 @@ function DashboardView({ classes, categories, completedClasses, onCompleteAll, o
   const progress = totalClasses === 0 ? 0 : Math.round((completedCount / totalClasses) * 100);
 
   const sortedClasses = [...classes].sort((a: any, b: any) => {
-    if (a.categoryId !== b.categoryId) return a.categoryId.localeCompare(b.categoryId);
-    return (a.order || 0) - (b.order || 0);
+    const catA = a?.categoryId || '';
+    const catB = b?.categoryId || '';
+    if (catA !== catB) return catA.localeCompare(catB);
+    return (a?.order || 0) - (b?.order || 0);
   });
-  const upNext = sortedClasses.find(c => !completedClasses.includes(c.id));
+  const upNext = sortedClasses.find(c => c && c.id && !completedClasses.includes(c.id));
 
   const searchResults = searchQuery.trim() === '' ? [] : classes.filter((c: any) => {
-    const nameMatch = c.name.toLowerCase().includes(searchQuery.toLowerCase());
-    const descMatch = c.description.toLowerCase().includes(searchQuery.toLowerCase());
-    const yearMatch = c.year && c.year.toLowerCase().includes(searchQuery.toLowerCase());
-    const tagsMatch = c.tags && c.tags.some((t: string) => t.toLowerCase().includes(searchQuery.toLowerCase()));
+    if (!c) return false;
+    const nameMatch = (c.name || '').toLowerCase().includes(searchQuery.toLowerCase());
+    const descMatch = (c.description || '').toLowerCase().includes(searchQuery.toLowerCase());
+    const yearMatch = c.year ? c.year.toLowerCase().includes(searchQuery.toLowerCase()) : false;
+    const tagsMatch = Array.isArray(c.tags) && c.tags.some((t: string) => t && t.toLowerCase().includes(searchQuery.toLowerCase()));
     return nameMatch || descMatch || yearMatch || tagsMatch;
   });
 
   return (
     <motion.div 
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0, y: 15 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -20 }}
-      className="space-y-8 max-w-7xl mx-auto p-4 md:p-8"
+      exit={{ opacity: 0, y: -15 }}
+      className="space-y-8 max-w-7xl mx-auto"
     >
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-end mb-4">
+      {/* Title & Action Bar */}
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-slate-900/90 border border-slate-800/80 p-6 md:p-8 rounded-3xl backdrop-blur-xl">
         <div>
-          <h1 className="text-4xl font-extrabold tracking-tight text-slate-900">Academic Overview ��</h1>
-          <p className="text-slate-500 mt-2 font-medium">Your personal learning trajectory and progress.</p>
+          <div className="flex items-center gap-2 mb-1">
+            <Sparkles className="text-indigo-400" size={18} />
+            <span className="text-xs font-bold uppercase tracking-widest text-indigo-400">Academy Hub</span>
+          </div>
+          <h1 className="text-3xl md:text-4xl font-extrabold tracking-tight text-white">
+            Academic Overview
+          </h1>
+          <p className="text-slate-400 text-sm mt-1">
+            Track learning trajectory, course completions, and certificates.
+          </p>
         </div>
-        <div className="flex gap-3 mt-4 md:mt-0">
-           <button 
+
+        <div className="flex gap-3 flex-wrap">
+          <button 
             onClick={downloadCSV}
-            className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 rounded-lg font-medium transition-colors shadow-sm"
+            className="flex items-center gap-2 px-4 py-2.5 bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-300 rounded-xl text-xs font-bold transition-all shadow-sm cursor-pointer"
           >
-            <Download size={16} /> Export Data
+            <Download size={15} /> Export CSV Data
           </button>
           <button 
-            onClick={() => onViewCertificate('SkillVault AI Masterclass')}
-            className="flex items-center gap-2 px-4 py-2 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded-lg font-bold transition-colors shadow-sm"
+            onClick={() => onViewCertificate('SkillFlow Pro AI Masterclass')}
+            className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-amber-500/20 to-yellow-500/10 border border-amber-500/30 text-amber-300 hover:bg-amber-500/30 rounded-xl text-xs font-bold transition-all shadow-sm cursor-pointer"
           >
-            <Award size={16} /> Certificate
+            <Award size={15} className="text-amber-400" /> Complete Certificate
           </button>
         </div>
       </div>
 
-      {/* Dynamic Search Bar */}
-      <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+      {/* Interactive Global Search */}
+      <div className="bg-slate-900/90 rounded-3xl p-6 border border-slate-800/80 shadow-lg backdrop-blur-xl">
         <div className="relative">
-          <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400" size={20} />
+          <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-500" size={20} />
           <input 
             type="text" 
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            placeholder="Search courses and classes by name, year, or tags... (যেমন: Digital, 2026, Marketing)"
-            className="w-full pl-12 pr-4 py-4 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-medium text-slate-700 placeholder-slate-400 text-sm md:text-base"
+            placeholder="Search classes, years, or tags... (e.g. Digital, 2026, Python, Design)"
+            className="w-full pl-12 pr-12 py-3.5 bg-slate-950/80 rounded-2xl border border-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 font-medium text-slate-100 placeholder-slate-500 text-sm"
           />
           {searchQuery && (
             <button 
               onClick={() => setSearchQuery('')}
-              className="absolute right-4 top-1/2 transform -translate-y-1/2 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-500 px-2.5 py-1.5 rounded-lg transition-colors"
+              className="absolute right-4 top-1/2 transform -translate-y-1/2 text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-400 px-2.5 py-1 rounded-lg transition-colors"
             >
               Clear
             </button>
@@ -757,13 +1036,15 @@ function DashboardView({ classes, categories, completedClasses, onCompleteAll, o
           <motion.div 
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="mt-6 pt-6 border-t border-slate-100 space-y-4"
+            className="mt-6 pt-6 border-t border-slate-800/80 space-y-4"
           >
             <div className="flex justify-between items-center">
-              <h3 className="text-lg font-bold text-slate-800">
-                Search Results ({searchResults.length} matches)
+              <h3 className="text-sm font-bold text-slate-200 uppercase tracking-wider">
+                Matching Lessons ({searchResults.length})
               </h3>
-              <span className="text-xs font-semibold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full uppercase">Academic Filter</span>
+              <span className="text-[10px] font-bold text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-1 rounded-full uppercase">
+                Filter Mode
+              </span>
             </div>
 
             {searchResults.length > 0 ? (
@@ -773,29 +1054,29 @@ function DashboardView({ classes, categories, completedClasses, onCompleteAll, o
                   return (
                     <div 
                       key={c.id} 
-                      className="bg-slate-50 hover:bg-white p-4 rounded-xl border border-slate-200 hover:border-indigo-300 transition-all flex items-center justify-between group shadow-sm hover:shadow-md"
+                      className="bg-slate-950/60 hover:bg-slate-950 p-4 rounded-2xl border border-slate-800 hover:border-indigo-500/50 transition-all flex items-center justify-between group shadow-sm"
                     >
                       <div className="flex-1 min-w-0 pr-4">
                         <div className="flex items-center gap-2 flex-wrap mb-1">
-                          <span className="text-[10px] font-bold text-indigo-600 bg-indigo-100 px-2 py-0.5 rounded uppercase tracking-wider">
+                          <span className="text-[10px] font-bold text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 px-2 py-0.5 rounded uppercase">
                             {category?.name || 'Class'}
                           </span>
                           {c.year && (
-                            <span className="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded uppercase tracking-wider">
-                              Year: {c.year}
+                            <span className="text-[10px] font-bold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded uppercase">
+                              {c.year}
                             </span>
                           )}
                         </div>
-                        <h4 className="font-bold text-slate-800 text-sm md:text-base truncate group-hover:text-indigo-900 transition-colors">
+                        <h4 className="font-bold text-slate-100 text-sm truncate group-hover:text-indigo-300 transition-colors">
                           {c.name}
                         </h4>
-                        <p className="text-xs text-slate-500 line-clamp-1 mt-1">
+                        <p className="text-xs text-slate-400 line-clamp-1 mt-0.5">
                           {c.description}
                         </p>
                       </div>
                       <button 
                         onClick={() => onPlay(c.id)}
-                        className="w-10 h-10 rounded-full bg-indigo-600 text-white flex items-center justify-center hover:bg-indigo-700 transition-all flex-shrink-0 shadow-sm group-hover:scale-105"
+                        className="w-10 h-10 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white flex items-center justify-center transition-all flex-shrink-0 shadow-md group-hover:scale-105"
                       >
                         <PlayCircle size={18} />
                       </button>
@@ -804,203 +1085,174 @@ function DashboardView({ classes, categories, completedClasses, onCompleteAll, o
                 })}
               </div>
             ) : (
-              <div className="py-8 text-center text-slate-400 font-medium">
-                No matching classes found. Try typing a year (e.g. &quot;2026&quot;) or a specific topic.
+              <div className="py-8 text-center text-slate-500 text-sm font-medium">
+                No matching classes found. Try searching for &quot;2026&quot; or another term.
               </div>
             )}
           </motion.div>
         )}
       </div>
 
+      {/* Progress & Up Next Bento Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Completed Courses Certificates */}
-        {(() => {
-           const completedCats = categories.filter((cat: any) => {
-             const catClasses = classes.filter((c: any) => c.categoryId === cat.id);
-             if (catClasses.length === 0) return false;
-             return catClasses.every((c: any) => completedClasses.includes(c.id));
-           });
-           if (completedCats.length > 0) {
-             return (
-               <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 mb-8 w-full md:col-span-3">
-                 <h3 className="font-bold text-slate-800 mb-4 flex items-center gap-2">
-                   <Award className="text-yellow-500" /> Your Certificates
-                 </h3>
-                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                   {completedCats.map((cat: any) => (
-                     <div key={cat.id} className="flex items-center justify-between p-4 border border-slate-200 rounded-xl bg-slate-50 hover:bg-indigo-50/50 transition-colors">
-                       <div className="flex items-center gap-3 min-w-0">
-                         <div className="w-10 h-10 bg-yellow-100 text-yellow-600 rounded-full flex items-center justify-center flex-shrink-0">
-                           <Award size={18} />
-                         </div>
-                         <span className="font-bold text-slate-700 truncate">{cat.name}</span>
-                       </div>
-                       <button onClick={() => onViewCertificate(cat.name)} className="text-sm font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 whitespace-nowrap px-3 py-1.5 bg-indigo-100/50 rounded-lg">
-                         <Award size={14} /> View Certificate
-                       </button>
-                     </div>
-                   ))}
-                 </div>
-               </div>
-             );
-           }
-           return null;
-        })()}
+        {/* Progress Card */}
+        <div className="md:col-span-2 bg-slate-900/90 rounded-3xl p-8 border border-slate-800/80 shadow-lg backdrop-blur-xl flex flex-col justify-between">
+          <div>
+            <div className="flex justify-between items-end mb-4">
+              <div>
+                <h2 className="text-xl font-bold text-white">Curriculum Track</h2>
+                <p className="text-xs text-slate-400 mt-0.5">{completedCount} of {totalClasses} Lessons Finished</p>
+              </div>
+              <span className="text-2xl font-black font-mono text-indigo-400">{progress}%</span>
+            </div>
 
-      {/* Progress Card */}
-        <div className="md:col-span-2 bg-white rounded-2xl p-8 shadow-sm border border-slate-100 flex flex-col justify-center">
-          <div className="flex justify-between items-end mb-4">
-            <h2 className="text-2xl font-bold text-slate-800">Curriculum Progress ��</h2>
-            <span className="text-5xl font-black text-indigo-600">{progress}%</span>
+            <div className="w-full h-4 bg-slate-950 rounded-full overflow-hidden p-0.5 border border-slate-800 mb-6">
+              <motion.div 
+                initial={{ width: 0 }}
+                animate={{ width: `${progress}%` }}
+                transition={{ duration: 1, ease: "easeOut" }}
+                className="h-full bg-gradient-to-r from-indigo-500 via-purple-500 to-emerald-400 rounded-full shadow-lg shadow-indigo-500/20"
+              />
+            </div>
           </div>
-          <div className="h-4 bg-slate-100 rounded-full overflow-hidden mb-6">
-            <motion.div 
-              initial={{ width: 0 }}
-              animate={{ width: `${progress}%` }}
-              transition={{ duration: 1, ease: "easeOut" }}
-              className="h-full bg-indigo-600 rounded-full"
-            />
-          </div>
-          <div className="flex justify-between items-center pt-6 border-t border-slate-100 text-sm">
-            <span className="text-slate-500 font-medium">{completedCount} of {totalClasses} classes completed</span>
-            <button 
-              onClick={onCompleteAll}
-              className="text-green-600 font-bold hover:text-green-700 transition-colors flex items-center gap-1"
-            >
-              <CheckCircle2 size={16} /> Mark all complete
-            </button>
+
+          <div className="grid grid-cols-3 gap-3 pt-4 border-t border-slate-800/80 text-center">
+            <div className="bg-slate-950/60 p-3 rounded-2xl border border-slate-800">
+              <span className="text-slate-400 text-[10px] uppercase font-bold block mb-0.5">Total Lessons</span>
+              <span className="text-lg font-bold text-white font-mono">{totalClasses}</span>
+            </div>
+            <div className="bg-slate-950/60 p-3 rounded-2xl border border-slate-800">
+              <span className="text-slate-400 text-[10px] uppercase font-bold block mb-0.5">Completed</span>
+              <span className="text-lg font-bold text-emerald-400 font-mono">{completedCount}</span>
+            </div>
+            <div className="bg-slate-950/60 p-3 rounded-2xl border border-slate-800">
+              <span className="text-slate-400 text-[10px] uppercase font-bold block mb-0.5">Course Categories</span>
+              <span className="text-lg font-bold text-indigo-400 font-mono">{categories.length}</span>
+            </div>
           </div>
         </div>
 
         {/* Up Next Card */}
-        <div className="bg-indigo-600 rounded-2xl p-8 text-white shadow-lg flex flex-col justify-between">
+        <div className="bg-gradient-to-br from-indigo-950/80 via-slate-900 to-slate-900 rounded-3xl p-8 border border-indigo-500/30 shadow-xl flex flex-col justify-between">
           <div>
-            <div className="text-indigo-200 text-sm font-bold uppercase tracking-wider mb-2">Up Next</div>
+            <div className="flex items-center gap-2 mb-3">
+              <span className="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></span>
+              <span className="text-xs font-bold uppercase tracking-wider text-indigo-300">Continue Learning</span>
+            </div>
             {upNext ? (
               <>
-                <h3 className="text-2xl font-bold leading-tight mb-2">{upNext.name}</h3>
-                <p className="text-indigo-200 text-sm line-clamp-2">{upNext.description}</p>
+                <h3 className="text-xl font-bold text-white leading-snug mb-2 line-clamp-2">{upNext.name}</h3>
+                <p className="text-slate-400 text-xs line-clamp-2">{upNext.description}</p>
               </>
             ) : (
-              <h3 className="text-2xl font-bold leading-tight mb-2">No pending classes ��</h3>
+              <h3 className="text-lg font-bold text-emerald-400">All available classes completed! 🎉</h3>
             )}
           </div>
-          <div className="mt-6">
-             <button 
-                onClick={() => {
-                  if (upNext) onPlay(upNext.id);
-                  else if (classes.length > 0) onPlay(classes[0].id);
-                }}
-                disabled={classes.length === 0}
-                className="w-full flex items-center justify-center gap-2 px-6 py-4 bg-white text-indigo-600 disabled:opacity-80 hover:bg-indigo-50 rounded-xl font-bold transition-colors"
-              >
-                <PlayCircle size={20} />
-                {upNext ? 'Start Class' : 'Review Classes'}
-              </button>
-          </div>
+
+          <button 
+            onClick={() => {
+              if (upNext) onPlay(upNext.id);
+              else if (classes.length > 0) onPlay(classes[0].id);
+            }}
+            disabled={classes.length === 0}
+            className="mt-6 w-full py-3.5 px-4 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white rounded-xl font-bold text-sm transition-all shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+          >
+            <PlayCircle size={18} /> {upNext ? 'Continue Next Lesson' : 'Start Learning'}
+          </button>
         </div>
       </div>
 
-      {/* Zigzag Learning Journey Timeline */}
-      <div className="mt-16 pt-8 relative">
-        <div className="absolute left-1/2 top-0 bottom-0 w-1 bg-indigo-100 transform -translate-x-1/2 z-0 hidden md:block rounded-full"></div>
-        <div className="text-center mb-12 relative z-10">
-          <h3 className="text-3xl font-extrabold text-slate-800 inline-block bg-slate-50 px-6 rounded-full shadow-sm border border-slate-200 py-2">
-            Learning Journey ��️
-          </h3>
+      {/* Category Progress Roadmap */}
+      <div className="mt-12 space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h3 className="text-xl font-bold text-white">Learning Roadmap</h3>
+            <p className="text-xs text-slate-400">Structured course categories and video progress</p>
+          </div>
+          <span className="text-xs font-bold text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 px-3 py-1 rounded-full uppercase">
+            {categories.length} Track Categories
+          </span>
         </div>
-        
-        <div className="space-y-6 md:space-y-12 relative z-10 overflow-hidden px-4 md:px-0">
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <AnimatePresence>
-            {categories.map((cat: any, idx: number) => {
+            {categories.map((cat: any) => {
               const catClasses = classes.filter((c: any) => c.categoryId === cat.id);
               const completedCatCount = catClasses.filter((c: any) => completedClasses.includes(c.id)).length;
               const isAllCompleted = catClasses.length > 0 && completedCatCount === catClasses.length;
-              const isEven = idx % 2 === 0;
+
               return (
                 <motion.div 
                   layout
                   key={cat.id} 
-                  initial={{ opacity: 0, y: 50 }}
+                  initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.9 }}
-                  transition={{ duration: 0.5, type: "spring", bounce: 0.3 }}
-                  className={`flex flex-col md:flex-row items-center justify-between w-full ${isEven ? 'md:flex-row-reverse' : ''}`}
+                  exit={{ opacity: 0, scale: 0.95 }}
+                  className="bg-slate-900/90 rounded-3xl p-6 border border-slate-800/80 shadow-lg backdrop-blur-xl flex flex-col justify-between"
                 >
-                   
-                   {/* Empty space for alternating layout on desktop */}
-                   <div className="hidden md:block md:w-5/12"></div>
-                   
-                   {/* Center Node (Desktop) */}
-                   <div className="hidden md:flex w-2/12 justify-center relative z-10">
-                     <motion.div 
-                        initial={{ scale: 0 }}
-                        whileInView={{ scale: 1 }}
-                        viewport={{ once: true }}
-                        transition={{ type: "spring", delay: 0.2 }}
-                        className={`w-10 h-10 rounded-full border-4 border-slate-50 flex items-center justify-center shadow-lg ${isAllCompleted ? 'bg-green-500' : 'bg-indigo-500'}`}
-                     >
-                        {isAllCompleted ? <CheckCircle2 size={18} className="text-white" /> : <div className="w-3 h-3 bg-white rounded-full" />}
-                     </motion.div>
-                   </div>
-                   
-                   {/* Card */}
-                   <div className="w-full md:w-5/12 flex justify-center">
-                     <div 
-                       className={`w-full bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col gap-4 ${isAllCompleted ? 'opacity-90 bg-slate-50' : 'hover:shadow-xl hover:border-indigo-300 transition-all duration-300 transform hover:-translate-y-1'}`}
-                     >
-                       <div className="flex justify-between items-start">
-                          <h4 className={`font-bold text-xl ${isAllCompleted ? 'text-slate-600' : 'text-slate-800'}`}>{cat.name}</h4>
-                          <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full">{completedCatCount} / {catClasses.length} Completed</span>
-                       </div>
-                       
-                       {catClasses.length > 0 ? (
-                         <div className="space-y-3 mt-2">
-                           {catClasses.map((c: any) => {
-                             const isCompleted = completedClasses.includes(c.id);
-                             return (
-                               <div key={c.id} className="flex items-center justify-between p-3 bg-slate-50 rounded-xl border border-slate-100 group">
-                                 <div className="flex items-center gap-3 overflow-hidden">
-                                   {isCompleted ? (
-                                     <CheckCircle2 size={16} className="text-green-500 flex-shrink-0" />
-                                   ) : (
-                                     <div className="w-4 h-4 rounded-full border-2 border-slate-300 flex-shrink-0" />
-                                   )}
-                                   <span className={`text-sm truncate ${isCompleted ? 'text-slate-400 line-through' : 'text-slate-700 font-medium'}`}>{c.name}</span>
-                                 </div>
-                                 <button onClick={() => onPlay(c.id)} className="opacity-0 group-hover:opacity-100 w-8 h-8 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center flex-shrink-0 hover:bg-indigo-600 hover:text-white transition-all shadow-sm">
-                                    <PlayCircle size={14} />
-                                 </button>
-                               </div>
-                             );
-                           })}
-                         </div>
-                       ) : (
-                         <div className="text-sm text-slate-400 italic py-4 text-center border border-dashed rounded-xl mt-2 border-slate-200">
-                           No classes in this category yet.
-                         </div>
-                       )}
-                     </div>
-                   </div>
+                  <div>
+                    <div className="flex justify-between items-start mb-4">
+                      <div>
+                        <h4 className="font-bold text-lg text-white">{cat.name}</h4>
+                        <p className="text-xs text-slate-400 line-clamp-1 mt-0.5">{cat.description || 'Comprehensive module curriculum'}</p>
+                      </div>
+                      <span className={`text-xs font-bold px-3 py-1 rounded-full border font-mono ${
+                        isAllCompleted 
+                          ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' 
+                          : 'bg-indigo-500/10 border-indigo-500/20 text-indigo-300'
+                      }`}>
+                        {completedCatCount}/{catClasses.length} Done
+                      </span>
+                    </div>
+
+                    {catClasses.length > 0 ? (
+                      <div className="space-y-2.5 mt-4">
+                        {catClasses.map((c: any) => {
+                          const isCompleted = completedClasses.includes(c.id);
+                          return (
+                            <div 
+                              key={c.id} 
+                              className="flex items-center justify-between p-3 bg-slate-950/60 rounded-2xl border border-slate-800/60 hover:border-indigo-500/30 transition-all group"
+                            >
+                              <div className="flex items-center gap-3 min-w-0 pr-2">
+                                {isCompleted ? (
+                                  <CheckCircle2 size={16} className="text-emerald-400 flex-shrink-0" />
+                                ) : (
+                                  <div className="w-4 h-4 rounded-full border border-slate-600 flex-shrink-0" />
+                                )}
+                                <span className={`text-xs font-medium truncate ${isCompleted ? 'text-slate-500 line-through' : 'text-slate-200'}`}>
+                                  {c.name}
+                                </span>
+                              </div>
+                              <button 
+                                onClick={() => onPlay(c.id)} 
+                                className="w-8 h-8 rounded-xl bg-indigo-500/10 hover:bg-indigo-600 text-indigo-400 hover:text-white flex items-center justify-center flex-shrink-0 transition-all cursor-pointer"
+                              >
+                                <PlayCircle size={15} />
+                              </button>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="text-xs text-slate-500 italic py-6 text-center border border-dashed rounded-2xl border-slate-800/80">
+                        No lessons added to this category yet.
+                      </div>
+                    )}
+                  </div>
                 </motion.div>
               );
             })}
           </AnimatePresence>
-          
-          {categories.length === 0 && (
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="text-center text-slate-500 py-16 bg-white rounded-3xl border border-dashed border-slate-200 max-w-2xl mx-auto shadow-sm"
-            >
-              <div className="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <BookOpen size={32} className="text-slate-400" />
-              </div>
-              <h4 className="text-xl font-bold text-slate-700 mb-2">No categories added to your journey yet.</h4>
-              <p className="text-sm">Head over to the Courses section to build your curriculum.</p>
-            </motion.div>
-          )}
         </div>
+
+        {categories.length === 0 && (
+          <div className="text-center text-slate-400 py-16 bg-slate-900/90 rounded-3xl border border-slate-800/80">
+            <BookOpen size={36} className="text-slate-600 mx-auto mb-3" />
+            <h4 className="text-base font-bold text-slate-200">No categories created yet</h4>
+            <p className="text-xs text-slate-400 mt-1">Navigate to All Courses to organize your learning tracks.</p>
+          </div>
+        )}
       </div>
     </motion.div>
   );
@@ -1130,8 +1382,8 @@ function CoursesView({ categories, setCategories, classes, setClasses, purchased
   };
 
   const filteredCategories = categories.filter((cat: any) => 
-    cat.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    (cat.description && cat.description.toLowerCase().includes(searchQuery.toLowerCase()))
+    (cat?.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+    (cat?.description && cat.description.toLowerCase().includes(searchQuery.toLowerCase()))
   );
 
   return (
@@ -1786,38 +2038,50 @@ function CoursesView({ categories, setCategories, classes, setClasses, purchased
     </div>
   );
 }
+
 function DownloadsView({ classes, categories, onPlay }: any) {
   const downloadedClasses = classes.filter((c: any) => c.isDownloaded);
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="max-w-5xl mx-auto space-y-8">
-      <div>
-        <h2 className="text-3xl font-extrabold text-slate-800">Internal Storage ��</h2>
-        <p className="text-slate-500 mt-2">Manage your offline courses downloaded for security and fast access.</p>
+    <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -15 }} className="max-w-6xl mx-auto space-y-8">
+      <div className="bg-slate-900/90 border border-slate-800/80 p-6 md:p-8 rounded-3xl backdrop-blur-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <HardDrive className="text-emerald-400" size={18} />
+            <span className="text-xs font-bold uppercase tracking-widest text-emerald-400">Offline Vault</span>
+          </div>
+          <h2 className="text-3xl font-extrabold text-white">Local Downloads</h2>
+          <p className="text-slate-400 text-xs mt-1">Manage local video lessons stored securely for fast offline access.</p>
+        </div>
+        <div className="px-4 py-2 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 rounded-2xl font-mono text-xs font-bold">
+          {downloadedClasses.length} Lessons Stored
+        </div>
       </div>
 
-      <div className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-slate-100">
+      <div className="bg-slate-900/90 rounded-3xl p-6 md:p-8 border border-slate-800/80 shadow-xl backdrop-blur-xl">
         {downloadedClasses.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {downloadedClasses.map((c: any) => {
               const category = categories.find((cat: any) => cat.id === c.categoryId);
               return (
-                <div key={c.id} className="bg-slate-50 p-5 rounded-2xl border border-slate-200 hover:shadow-md transition-all flex flex-col group">
+                <div key={c.id} className="bg-slate-950/70 p-5 rounded-2xl border border-slate-800/80 hover:border-indigo-500/30 transition-all flex flex-col group">
                   <div className="flex justify-between items-start mb-3">
-                    <span className="text-xs font-bold text-indigo-600 bg-indigo-100 px-2 py-1 rounded uppercase tracking-wider">{category?.name || 'Course'}</span>
-                    <span className="text-xs font-bold text-green-600 bg-green-100 px-2 py-1 rounded flex items-center gap-1">
+                    <span className="text-xs font-bold text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-1 rounded-full uppercase tracking-wider">
+                      {category?.name || 'Course'}
+                    </span>
+                    <span className="text-xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full flex items-center gap-1">
                       <Download size={12} /> Offline
                     </span>
                   </div>
-                  <h4 className="font-bold text-slate-800 text-lg mb-2 line-clamp-2">{c.name}</h4>
-                  <p className="text-sm text-slate-500 line-clamp-2 flex-grow mb-4">{c.description}</p>
-                  <div className="flex items-center justify-between mt-auto">
-                    <span className="text-xs font-medium text-slate-400">{c.duration} mins</span>
+                  <h4 className="font-bold text-white text-base mb-2 line-clamp-2">{c.name}</h4>
+                  <p className="text-xs text-slate-400 line-clamp-2 flex-grow mb-4">{c.description}</p>
+                  <div className="flex items-center justify-between mt-auto pt-3 border-t border-slate-800/80">
+                    <span className="text-xs font-medium font-mono text-slate-500">{c.duration || 10} mins</span>
                     <button 
                       onClick={() => onPlay(c.id)} 
-                      className="bg-indigo-600 text-white w-10 h-10 rounded-full flex items-center justify-center hover:bg-indigo-700 transition-colors shadow-sm"
+                      className="bg-indigo-600 hover:bg-indigo-500 text-white w-9 h-9 rounded-xl flex items-center justify-center transition-all shadow-md shadow-indigo-600/20 cursor-pointer"
                     >
-                      <PlayCircle size={20} />
+                      <PlayCircle size={18} />
                     </button>
                   </div>
                 </div>
@@ -1826,11 +2090,11 @@ function DownloadsView({ classes, categories, onPlay }: any) {
           </div>
         ) : (
           <div className="text-center py-16">
-            <div className="w-20 h-20 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <HardDrive size={32} className="text-slate-400" />
+            <div className="w-16 h-16 bg-slate-800/60 rounded-2xl border border-slate-700/50 flex items-center justify-center mx-auto mb-4 text-slate-400">
+              <HardDrive size={30} />
             </div>
-            <h3 className="text-xl font-bold text-slate-700 mb-2">Internal Storage Empty</h3>
-            <p className="text-slate-500">Download files from the classroom to access them offline directly in the application.</p>
+            <h3 className="text-lg font-bold text-slate-200 mb-1">Local Storage Empty</h3>
+            <p className="text-xs text-slate-400 max-w-md mx-auto">Click "Download for Offline" inside any lesson player in the Classroom view to save lessons locally.</p>
           </div>
         )}
       </div>
@@ -1858,30 +2122,43 @@ function TodosView({ todos, setTodos }: any) {
   };
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="max-w-3xl mx-auto space-y-8">
-      <div className="bg-white rounded-3xl p-8 shadow-sm border border-slate-100">
-        <h2 className="text-2xl font-bold text-slate-800 mb-6">Your Goals & Targets</h2>
-        
-        <div className="flex flex-col md:flex-row gap-4 mb-8">
+    <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -15 }} className="max-w-4xl mx-auto space-y-8">
+      <div className="bg-slate-900/90 border border-slate-800/80 p-6 md:p-8 rounded-3xl backdrop-blur-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+          <div className="flex items-center gap-2 mb-1">
+            <CheckCircle2 className="text-indigo-400" size={18} />
+            <span className="text-xs font-bold uppercase tracking-widest text-indigo-400">Target Tracker</span>
+          </div>
+          <h2 className="text-3xl font-extrabold text-white">Study Goals & Milestones</h2>
+          <p className="text-slate-400 text-xs mt-1">Organize your study goals, project deadlines, and learning targets.</p>
+        </div>
+        <div className="px-4 py-2 bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 rounded-2xl font-mono text-xs font-bold">
+          {todos.filter((t: any) => !t.completed).length} Pending Tasks
+        </div>
+      </div>
+
+      <div className="bg-slate-900/90 rounded-3xl p-6 md:p-8 border border-slate-800/80 shadow-xl backdrop-blur-xl space-y-6">
+        <div className="flex flex-col md:flex-row gap-3">
           <input 
             type="text" 
             value={task} 
             onChange={e => setTask(e.target.value)}
-            placeholder="What needs to be done?"
-            className="flex-1 px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            placeholder="Add a new learning target or milestone..."
+            className="flex-1 bg-slate-950/70 border border-slate-800 rounded-xl px-4 py-3 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500"
             onKeyDown={e => e.key === 'Enter' && addTodo()}
           />
           <input 
             type="date" 
             value={deadline}
             onChange={e => setDeadline(e.target.value)}
-            className="px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-700"
+            className="bg-slate-950/70 border border-slate-800 rounded-xl px-4 py-3 text-xs text-slate-300 focus:outline-none focus:border-indigo-500 font-mono"
           />
           <button 
             onClick={addTodo}
-            className="bg-indigo-600 text-white px-6 py-3 rounded-xl font-medium hover:bg-indigo-700 transition-colors flex items-center justify-center gap-2"
+            disabled={!task.trim()}
+            className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 disabled:opacity-50 text-white font-bold text-xs px-6 py-3 rounded-xl transition-all shadow-md shadow-indigo-600/20 flex items-center justify-center gap-2 cursor-pointer"
           >
-            <Plus size={20} /> Add Task
+            <Plus size={16} /> Add Goal
           </button>
         </div>
 
@@ -1890,40 +2167,46 @@ function TodosView({ todos, setTodos }: any) {
             {todos.map((t: any) => (
               <motion.div 
                 key={t.id}
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: 20 }}
-                className={`flex items-center gap-4 p-4 rounded-xl border transition-colors ${
-                  t.completed ? 'bg-slate-50 border-slate-100' : 'bg-white border-slate-200 shadow-sm'
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.95 }}
+                className={`flex items-center gap-4 p-4 rounded-2xl border transition-all ${
+                  t.completed 
+                    ? 'bg-slate-950/40 border-slate-800/50 opacity-60' 
+                    : 'bg-slate-950/80 border-slate-800 hover:border-slate-700'
                 }`}
               >
                 <button 
                   onClick={() => toggleTodo(t.id)}
-                  className={`flex-shrink-0 w-6 h-6 rounded-full border-2 flex items-center justify-center transition-colors ${
-                    t.completed ? 'bg-green-500 border-green-500 text-white' : 'border-slate-300 hover:border-indigo-500 text-transparent'
+                  className={`flex-shrink-0 w-6 h-6 rounded-lg border flex items-center justify-center transition-all cursor-pointer ${
+                    t.completed 
+                      ? 'bg-emerald-500 border-emerald-500 text-slate-950 font-bold' 
+                      : 'border-slate-700 hover:border-indigo-500 text-transparent'
                   }`}
                 >
                   <CheckCircle2 size={16} />
                 </button>
-                <div className="flex-1">
-                  <p className={`font-medium ${t.completed ? 'text-slate-400 line-through' : 'text-slate-700'}`}>
+                <div className="flex-1 min-w-0">
+                  <p className={`text-sm font-medium ${t.completed ? 'text-slate-500 line-through' : 'text-slate-200'}`}>
                     {t.task}
                   </p>
                   {t.deadline && (
-                    <p className="text-xs text-indigo-500 font-medium mt-1">Due: {new Date(t.deadline).toLocaleDateString()}</p>
+                    <p className="text-[11px] text-indigo-400 font-mono mt-0.5">Target: {new Date(t.deadline).toLocaleDateString()}</p>
                   )}
                 </div>
                 <button 
                   onClick={() => removeTodo(t.id)}
-                  className="text-slate-400 hover:text-red-500 p-2 transition-colors"
+                  className="text-slate-500 hover:text-rose-400 p-2 transition-colors cursor-pointer rounded-lg hover:bg-slate-800/60"
                 >
-                  <Trash2 size={18} />
+                  <Trash2 size={16} />
                 </button>
               </motion.div>
             ))}
           </AnimatePresence>
           {todos.length === 0 && (
-             <div className="text-center py-8 text-slate-500">You have no pending tasks.</div>
+             <div className="text-center py-12 text-slate-500 text-xs border border-dashed border-slate-800/80 rounded-2xl">
+               No targets added yet. Create one above to track your progress!
+             </div>
           )}
         </div>
       </div>
@@ -1986,36 +2269,40 @@ function AccessManagementView({ categories }: any) {
   };
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="max-w-2xl mx-auto space-y-8 p-4 md:p-8">
-      <div className="bg-white rounded-3xl p-8 shadow-sm border border-slate-100">
-        <div className="flex items-center gap-3 mb-6">
-          <Users className="text-indigo-600" />
-          <h2 className="text-2xl font-bold text-slate-800">Manage User Access</h2>
-        </div>
-        <p className="text-slate-500 mb-8">Grant premium course access to students after verifying their payment on WhatsApp.</p>
-        
-        <div className="space-y-6">
+    <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -15 }} className="max-w-3xl mx-auto space-y-8">
+      <div className="bg-slate-900/90 border border-slate-800/80 p-6 md:p-8 rounded-3xl backdrop-blur-xl">
+        <div className="flex items-center gap-3 mb-2">
+          <div className="p-2.5 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 rounded-2xl">
+            <Users size={22} />
+          </div>
           <div>
-            <label className="block text-sm font-bold text-slate-700 mb-2">Student Registration Number</label>
+            <h2 className="text-2xl font-extrabold text-white">Manage User Access</h2>
+            <p className="text-xs text-slate-400">Grant paid course enrollments to students upon WhatsApp verification.</p>
+          </div>
+        </div>
+
+        <div className="space-y-5 mt-6 pt-6 border-t border-slate-800/80">
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Student Registration Number</label>
             <input 
               type="text" 
               value={targetUserNumber} 
               onChange={e => setTargetUserNumber(e.target.value)}
               placeholder="e.g. 556677"
-              className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono"
+              className="w-full bg-slate-950/70 border border-slate-800 rounded-2xl px-4 py-3.5 text-sm text-white placeholder-slate-600 font-mono focus:outline-none focus:border-indigo-500"
             />
           </div>
           
           <div>
-            <label className="block text-sm font-bold text-slate-700 mb-2">Select Course</label>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Select Course</label>
             <select
               value={selectedCourseId}
               onChange={e => setSelectedCourseId(e.target.value)}
-              className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white"
+              className="w-full bg-slate-950/70 border border-slate-800 rounded-2xl px-4 py-3.5 text-sm text-white focus:outline-none focus:border-indigo-500 cursor-pointer"
             >
-              <option value="">-- Choose a Course --</option>
+              <option value="" className="bg-slate-900">-- Choose a Course Track --</option>
               {categories.map((c: any) => (
-                <option key={c.id} value={c.id}>
+                <option key={c.id} value={c.id} className="bg-slate-900 text-white">
                   {c.name} {c.price > 0 ? `(BDT ${c.price})` : '(Free)'}
                 </option>
               ))}
@@ -2025,16 +2312,16 @@ function AccessManagementView({ categories }: any) {
           <button 
             onClick={grantAccess}
             disabled={isLoading}
-            className="w-full bg-indigo-600 text-white px-6 py-4 rounded-xl font-bold hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-70 flex justify-center items-center gap-2"
+            className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold py-4 rounded-2xl transition-all shadow-lg shadow-indigo-600/20 disabled:opacity-70 flex justify-center items-center gap-2 cursor-pointer text-sm"
           >
-            {isLoading ? <Loader2 className="animate-spin" size={20} /> : 'Grant Course Access'}
+            {isLoading ? <Loader2 className="animate-spin" size={18} /> : 'Grant Course Access'}
           </button>
 
           {statusMessage.text && (
-            <div className={`p-4 rounded-xl text-sm font-bold text-center ${
-              statusMessage.type === 'error' ? 'bg-red-50 text-red-600 border border-red-200' :
-              statusMessage.type === 'success' ? 'bg-green-50 text-green-600 border border-green-200' :
-              'bg-blue-50 text-blue-600 border border-blue-200'
+            <div className={`p-4 rounded-2xl text-xs font-bold text-center border ${
+              statusMessage.type === 'error' ? 'bg-rose-500/10 text-rose-400 border-rose-500/20' :
+              statusMessage.type === 'success' ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' :
+              'bg-indigo-500/10 text-indigo-300 border-indigo-500/20'
             }`}>
               {statusMessage.text}
             </div>
@@ -2047,97 +2334,107 @@ function AccessManagementView({ categories }: any) {
 
 function ProfileView({ userName, setUserName, userNumber, setUserNumber, syncStatus, lastSyncedAt, isAdmin, adminSettings, setAdminSettings }: any) {
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="max-w-2xl mx-auto space-y-8 p-4 md:p-8">
+    <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -15 }} className="max-w-3xl mx-auto space-y-8">
       {isAdmin && (
-        <div className="bg-indigo-50 border border-indigo-200 rounded-3xl p-8 shadow-sm">
-          <h2 className="text-2xl font-bold text-indigo-900 mb-6 flex items-center gap-3">
-            <Settings className="text-indigo-600" />
-            Admin Payment Settings
-          </h2>
-          <p className="text-indigo-700 mb-8 text-sm">Configure how users will pay for premium courses. These settings will be shown to users when they try to access locked content.</p>
-          
-          <div className="space-y-6">
+        <div className="bg-slate-900/90 border border-indigo-500/30 rounded-3xl p-6 md:p-8 backdrop-blur-xl shadow-xl space-y-6">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 bg-indigo-500/20 text-indigo-400 rounded-2xl border border-indigo-500/30">
+              <Settings size={22} />
+            </div>
             <div>
-              <label className="block text-sm font-bold text-indigo-900 mb-2">WhatsApp Number (For TrxID verification)</label>
+              <h2 className="text-xl font-bold text-white">Admin Merchant Settings</h2>
+              <p className="text-xs text-indigo-300">Configure bKash/Nagad and WhatsApp verification details for payment processing.</p>
+            </div>
+          </div>
+          
+          <div className="space-y-4 pt-2">
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">WhatsApp Number (For TrxID verification)</label>
               <input 
                 type="text" 
                 value={adminSettings?.whatsappNumber || ''} 
                 onChange={e => setAdminSettings({...adminSettings, whatsappNumber: e.target.value})}
                 placeholder="e.g. +8801XXXXXXXXX"
-                className="w-full px-4 py-3 rounded-xl border border-indigo-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono text-sm bg-white"
+                className="w-full bg-slate-950/70 border border-slate-800 rounded-2xl px-4 py-3 text-sm text-white font-mono focus:outline-none focus:border-indigo-500"
               />
             </div>
             <div>
-              <label className="block text-sm font-bold text-indigo-900 mb-2">Bank / bKash / Nagad Account Info</label>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">bKash / Nagad / Bank Account Number</label>
               <input 
                 type="text" 
                 value={adminSettings?.bankAccount || ''} 
                 onChange={e => setAdminSettings({...adminSettings, bankAccount: e.target.value})}
                 placeholder="e.g. bKash Personal: 01XXXXXXXXX"
-                className="w-full px-4 py-3 rounded-xl border border-indigo-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono text-sm bg-white"
+                className="w-full bg-slate-950/70 border border-slate-800 rounded-2xl px-4 py-3 text-sm text-white font-mono focus:outline-none focus:border-indigo-500"
               />
             </div>
           </div>
         </div>
       )}
 
-      <div className="bg-white rounded-3xl p-8 shadow-sm border border-slate-100">
-        <h2 className="text-2xl font-bold text-slate-800 mb-6 flex items-center gap-3">
-          <UserCircle className="text-indigo-600" />
-          Student Profile
-        </h2>
-        <p className="text-slate-500 mb-8">Your details will appear on your Google Certificate of Completion.</p>
-        
-        <div className="space-y-6">
+      {/* Student Profile Card */}
+      <div className="bg-slate-900/90 rounded-3xl p-6 md:p-8 border border-slate-800/80 shadow-xl backdrop-blur-xl space-y-6">
+        <div className="flex items-center gap-3">
+          <div className="p-2.5 bg-purple-500/10 text-purple-400 rounded-2xl border border-purple-500/20">
+            <UserCircle size={22} />
+          </div>
           <div>
-            <label className="block text-sm font-bold text-slate-700 mb-2">Full Name</label>
+            <h2 className="text-xl font-bold text-white">Student Credentials</h2>
+            <p className="text-xs text-slate-400">Name will be rendered on your Certificate of Completion.</p>
+          </div>
+        </div>
+        
+        <div className="space-y-4">
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Full Display Name</label>
             <input 
               type="text" 
               value={userName} 
               onChange={e => setUserName(e.target.value)}
               placeholder="e.g. Jane Doe"
-              className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              className="w-full bg-slate-950/70 border border-slate-800 rounded-2xl px-4 py-3 text-sm text-white focus:outline-none focus:border-indigo-500"
             />
           </div>
           <div>
-            <label className="block text-sm font-bold text-slate-700 mb-2">Registration / ID Number</label>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Registration ID</label>
             <input 
               type="text" 
               value={userNumber} 
               disabled
-              className="w-full px-4 py-3 rounded-xl border border-slate-100 bg-slate-50 text-slate-500 focus:outline-none cursor-not-allowed font-mono font-bold"
+              className="w-full bg-slate-950/40 border border-slate-800/50 rounded-2xl px-4 py-3 text-sm text-indigo-400 font-mono font-bold cursor-not-allowed opacity-80"
             />
-            <span className="text-xs text-slate-400 mt-1 block">To switch student accounts, click the "Switch User / Log Out" option in the options menu.</span>
           </div>
         </div>
       </div>
 
-      {/* Cloud Synchronization and Device Link Dashboard */}
-      <div className="bg-white rounded-3xl p-8 shadow-sm border border-slate-100 space-y-6">
-        <div className="flex justify-between items-start">
-          <div>
-            <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-              <Cloud className="text-indigo-600" />
-              Cloud Synchronization (ক্লাউড সিঙ্ক্রোনাইজেশন)
-            </h3>
-            <p className="text-sm text-slate-500 mt-1">Access your courses, todos, and progress automatically on your Laptop, Desktop, or Phone.</p>
+      {/* Cloud Synchronization Card */}
+      <div className="bg-slate-900/90 rounded-3xl p-6 md:p-8 border border-slate-800/80 shadow-xl backdrop-blur-xl space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 bg-emerald-500/10 text-emerald-400 rounded-2xl border border-emerald-500/20">
+              <Cloud size={22} />
+            </div>
+            <div>
+              <h3 className="text-lg font-bold text-white">Real-Time Cloud Sync</h3>
+              <p className="text-xs text-slate-400">Multi-device state synchronization via Firebase Firestore</p>
+            </div>
           </div>
           
-          <div className="flex items-center">
+          <div>
             {syncStatus === 'synced' && (
-              <span className="bg-green-50 border border-green-200 text-green-700 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 animate-pulse">
-                <span className="w-2 h-2 rounded-full bg-green-500 inline-block" />
-                Connected & Synced
+              <span className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 font-mono">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block animate-ping" />
+                Live Cloud Synced
               </span>
             )}
             {syncStatus === 'syncing' && (
-              <span className="bg-amber-50 border border-amber-200 text-amber-700 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5">
-                <Loader2 size={12} className="animate-spin text-amber-500" />
-                Syncing Changes...
+              <span className="bg-amber-500/10 border border-amber-500/20 text-amber-400 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 font-mono">
+                <Loader2 size={12} className="animate-spin" />
+                Syncing...
               </span>
             )}
             {syncStatus === 'offline' && (
-              <span className="bg-rose-50 border border-rose-200 text-rose-700 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5">
+              <span className="bg-rose-500/10 border border-rose-500/20 text-rose-400 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 font-mono">
                 <CloudOff size={12} />
                 Offline Mode
               </span>
@@ -2145,77 +2442,17 @@ function ProfileView({ userName, setUserName, userNumber, setUserNumber, syncSta
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50 p-5 rounded-2xl border border-slate-200/60">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-950/70 p-4 rounded-2xl border border-slate-800/80">
           <div>
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Active Sync ID (রজিস্ট্রেশন নম্বর)</span>
-            <span className="font-mono text-base font-bold text-slate-700">{userNumber || 'N/A'}</span>
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-0.5">Active Sync ID</span>
+            <span className="font-mono text-sm font-bold text-indigo-400">{userNumber || 'N/A'}</span>
           </div>
           <div>
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Last Backup (সর্বশেষ ক্লাউড ব্যাকআপ)</span>
-            <span className="text-sm font-semibold text-slate-600">
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-0.5">Last Synced Timestamp</span>
+            <span className="font-mono text-xs text-slate-300">
               {lastSyncedAt ? new Date(lastSyncedAt).toLocaleTimeString() : 'Syncing now...'}
             </span>
           </div>
-        </div>
-
-        <div className="text-xs text-slate-500 space-y-2 bg-indigo-50/40 p-4 rounded-xl border border-indigo-100/50 leading-relaxed">
-          <p className="font-semibold text-indigo-900">�� How multi-device access works:</p>
-          <p>Any course you add or action items you update are encrypted and saved securely to SkillVault Firestore Database under your unique ID <strong className="font-mono">{userNumber}</strong>.</p>
-          <p>Log in with this exact same registration number (<strong className="font-mono">{userNumber}</strong>) on your smartphone or any other device, and your entire classroom, learned skills, downloads, and progress will download instantly!</p>
-        </div>
-      </div>
-
-      {/* Vercel Deployment Guide Card */}
-      <div className="bg-gradient-to-br from-indigo-900 to-slate-900 text-white rounded-3xl p-8 shadow-xl border border-indigo-950">
-        <h3 className="text-xl font-bold mb-4 flex items-center gap-3">
-          <Award className="text-amber-400" />
-          Vercel Deployment Guide (ভার্সেল ডেপ্লয়মেন্ট গাইড)
-        </h3>
-        <p className="text-indigo-200 text-sm mb-6 leading-relaxed">
-          The code is fully configured for hosting on Vercel with serverless function proxy support for the backend API.
-        </p>
-
-        <div className="space-y-4 text-sm">
-          <div className="flex gap-3">
-            <div className="w-6 h-6 rounded-full bg-indigo-800 flex items-center justify-center font-bold text-xs flex-shrink-0 mt-0.5 text-amber-300">1</div>
-            <div>
-              <p className="font-bold text-white">Export Code</p>
-              <p className="text-indigo-200 text-xs">Export your current workspace as a ZIP archive or push it directly to GitHub using the Settings menu.</p>
-            </div>
-          </div>
-
-          <div className="flex gap-3">
-            <div className="w-6 h-6 rounded-full bg-indigo-800 flex items-center justify-center font-bold text-xs flex-shrink-0 mt-0.5 text-amber-300">2</div>
-            <div>
-              <p className="font-bold text-white">Import to Vercel</p>
-              <p className="text-indigo-200 text-xs">Go to your Vercel Dashboard, click "Add New" → "Project", and select the imported repository.</p>
-            </div>
-          </div>
-
-          <div className="flex gap-3">
-            <div className="w-6 h-6 rounded-full bg-indigo-800 flex items-center justify-center font-bold text-xs flex-shrink-0 mt-0.5 text-amber-300">3</div>
-            <div>
-              <p className="font-bold text-white">Build & Output Configuration</p>
-              <ul className="list-disc pl-4 text-xs text-indigo-200 space-y-1 mt-1">
-                <li><strong className="text-white">Framework Preset:</strong> Other or Vite</li>
-                <li><strong className="text-white">Build Command:</strong> <code className="bg-indigo-950 px-1 py-0.5 rounded font-mono text-amber-300 text-[11px]">npm run build</code></li>
-                <li><strong className="text-white">Output Directory:</strong> <code className="bg-indigo-950 px-1 py-0.5 rounded font-mono text-amber-300 text-[11px]">dist/client</code></li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="flex gap-3">
-            <div className="w-6 h-6 rounded-full bg-indigo-800 flex items-center justify-center font-bold text-xs flex-shrink-0 mt-0.5 text-amber-300">4</div>
-            <div>
-              <p className="font-bold text-white">API Serverless Routing</p>
-              <p className="text-indigo-200 text-xs">The provided <code className="text-amber-300">vercel.json</code> automatically points all <code className="text-amber-300">/api/*</code> traffic to our Vercel Serverless Function <code className="text-amber-300">/api/index.ts</code>.</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-6 pt-6 border-t border-indigo-800 flex items-center justify-between text-xs text-indigo-300">
-          <span>Configured Files: vercel.json, api/index.ts</span>
-          <span className="text-amber-400 font-semibold flex items-center gap-1">✓ Production-Ready</span>
         </div>
       </div>
     </motion.div>
@@ -2271,7 +2508,7 @@ function ClassroomView({ activeVideo, classes, setClasses, categories, completed
   };
 
   const toggleDownload = () => {
-    const newClasses = categories.map((c: any) => c.id === currentClass.id ? { ...c, isDownloaded: !c.isDownloaded } : c);
+    const newClasses = classes.map((c: any) => c.id === currentClass.id ? { ...c, isDownloaded: !c.isDownloaded } : c);
     setClasses(newClasses);
   };
 
@@ -2287,111 +2524,126 @@ function ClassroomView({ activeVideo, classes, setClasses, categories, completed
   };
 
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="flex flex-col xl:flex-row min-h-full xl:h-full">
-      {/* Left side: Remaining Classes */}
-      <div className="w-full xl:w-96 bg-white xl:h-full flex flex-col flex-shrink-0 border-t xl:border-t-0 xl:border-l border-slate-200 order-2 xl:order-1">
-         <div className="p-4 border-b border-slate-200 bg-slate-50 flex flex-col gap-2">
-            <button onClick={onBack} className="hidden xl:block text-slate-500 hover:text-indigo-600 font-bold transition-colors self-start mb-2">
-              ← Back to Courses
+    <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="flex flex-col xl:flex-row min-h-full xl:h-[calc(100vh-100px)] rounded-3xl overflow-hidden border border-slate-800/80 bg-slate-900/90 backdrop-blur-xl shadow-2xl">
+      {/* Left side: Class List Sidebar */}
+      <div className="w-full xl:w-96 bg-slate-950/80 xl:h-full flex flex-col flex-shrink-0 border-b xl:border-b-0 xl:border-r border-slate-800/80 order-2 xl:order-1">
+         <div className="p-5 border-b border-slate-800/80 bg-slate-900/90 flex flex-col gap-2">
+            <button onClick={onBack} className="text-xs font-bold text-indigo-400 hover:text-indigo-300 transition-colors self-start flex items-center gap-1 cursor-pointer mb-1">
+              ← Return to All Courses
             </button>
-            <h3 className="font-bold text-slate-900">{category?.name} - Classes</h3>
+            <h3 className="font-extrabold text-white text-base truncate">{category?.name || 'Course Tracks'}</h3>
+            <span className="text-[11px] text-slate-400 font-mono">{catClasses.length} Video Lessons</span>
          </div>
          
-         <div className="flex-1 overflow-y-auto p-4 space-y-2">
+         <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
             {catClasses.map((c: any, index: number) => (
               <div 
                 key={c.id} 
                 onClick={() => onPlay(c.id)}
-                className={`p-4 rounded-xl cursor-pointer transition-colors flex items-center gap-3 border ${
+                className={`p-3.5 rounded-2xl cursor-pointer transition-all flex items-center gap-3 border ${
                   c.id === activeVideo 
-                    ? 'bg-indigo-50 border-indigo-200 shadow-sm' 
-                    : 'bg-white border-slate-100 hover:bg-slate-50'
+                    ? 'bg-gradient-to-r from-indigo-600/30 to-purple-600/20 border-indigo-500/40 text-white shadow-md shadow-indigo-500/10' 
+                    : 'bg-slate-900/50 border-slate-800/80 hover:bg-slate-800/50 text-slate-300'
                 }`}
               >
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 font-bold text-xs ${
-                  c.completed ? 'bg-green-100 text-green-600' : 'bg-slate-100 text-slate-500'
+                <div className={`w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 font-bold font-mono text-xs ${
+                  completedClasses.includes(c.id) 
+                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' 
+                    : 'bg-slate-800 text-slate-400 border border-slate-700'
                 }`}>
-                  {c.completed ? <CheckCircle2 size={16} /> : (index + 1)}
+                  {completedClasses.includes(c.id) ? <CheckCircle2 size={15} /> : (index + 1)}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <div className={`font-bold text-sm truncate ${c.id === activeVideo ? 'text-indigo-900' : 'text-slate-700'}`}>
+                  <div className={`font-bold text-xs truncate ${c.id === activeVideo ? 'text-indigo-300' : 'text-slate-200'}`}>
                     {c.name}
                   </div>
-                  <div className="text-xs flex items-center gap-2 mt-1">
-                     <span className="text-slate-400">{c.duration} mins</span>
-                     {c.isDownloaded && <span className="bg-green-100 text-green-600 px-2 py-0.5 rounded text-[10px] font-bold">Offline</span>}
+                  <div className="text-[11px] flex items-center gap-2 mt-1">
+                     <span className="text-slate-500 font-mono">{c.duration || 10} mins</span>
+                     {c.isDownloaded && (
+                       <span className="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-full text-[10px] font-bold font-mono flex items-center gap-0.5">
+                         <Download size={10} /> Saved
+                       </span>
+                     )}
                   </div>
                 </div>
               </div>
             ))}
          </div>
          
-         {/* Timer Widget inside Sidebar */}
-         <div className="p-4 border-t border-slate-200 bg-indigo-50 flex items-center justify-between">
+         {/* Study Timer Widget inside Sidebar */}
+         <div className="p-4 border-t border-slate-800/80 bg-slate-900/90 flex items-center justify-between">
            <div className="flex items-center gap-2">
-             <BrainCircuit size={18} className="text-indigo-600" />
-             <span className="font-bold text-indigo-900">Study Timer</span>
+             <BrainCircuit size={16} className="text-indigo-400" />
+             <span className="font-bold text-xs text-slate-200">Pomodoro Timer</span>
            </div>
-           <div className="flex items-center gap-3">
-             <span className="font-mono font-bold text-lg text-indigo-700">{formatTime(timerSeconds)}</span>
-             <button onClick={() => setIsTimerRunning(!isTimerRunning)} className="bg-indigo-600 text-white p-1.5 rounded-md hover:bg-indigo-700">
-               {isTimerRunning ? <span className="text-xs px-1 font-bold">PAUSE</span> : <PlayCircle size={16} />}
+           <div className="flex items-center gap-2.5">
+             <span className="font-mono font-bold text-sm text-indigo-300">{formatTime(timerSeconds)}</span>
+             <button 
+               onClick={() => setIsTimerRunning(!isTimerRunning)} 
+               className="bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer"
+             >
+               {isTimerRunning ? 'PAUSE' : 'START'}
              </button>
-             <button onClick={() => { setIsTimerRunning(false); setTimerSeconds(25*60); }} className="text-indigo-600 text-xs font-bold hover:underline">Reset</button>
+             <button 
+               onClick={() => { setIsTimerRunning(false); setTimerSeconds(25*60); }} 
+               className="text-slate-500 hover:text-slate-300 text-xs font-mono"
+             >
+               Reset
+             </button>
            </div>
          </div>
       </div>
 
-      {/* Right side: Video and Notes */}
-      <div className="flex-1 flex flex-col xl:h-full bg-slate-50 order-1 xl:order-2">
-        <div className="xl:hidden p-4 bg-white border-b border-slate-200 flex items-center">
-           <button onClick={onBack} className="text-slate-500 hover:text-indigo-600 font-bold transition-colors">
-              ← Back to Courses
-           </button>
-        </div>
+      {/* Right side: Video Player & Controls */}
+      <div className="flex-1 flex flex-col xl:h-full bg-slate-950/90 order-1 xl:order-2 overflow-y-auto">
         {!hasPurchased ? (
-          <div className="flex-1 flex items-center justify-center p-8 overflow-y-auto">
-            <div className="bg-white max-w-lg w-full p-8 rounded-3xl shadow-sm border border-slate-200">
-               <h2 className="text-2xl font-bold text-slate-800 mb-2">Unlock this Course</h2>
-               <p className="text-slate-500 mb-6">This is a premium course. To get access, please complete the payment and send the transaction ID.</p>
+          <div className="flex-1 flex items-center justify-center p-8">
+            <div className="bg-slate-900 max-w-lg w-full p-8 rounded-3xl border border-slate-800/80 shadow-2xl space-y-6">
+               <div className="text-center">
+                 <div className="w-14 h-14 bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 rounded-2xl flex items-center justify-center mx-auto mb-3">
+                   <Lock size={28} />
+                 </div>
+                 <h2 className="text-2xl font-bold text-white">Premium Lesson Locked</h2>
+                 <p className="text-xs text-slate-400 mt-1">To access this premium course track, please verify your payment transaction ID below.</p>
+               </div>
                
-               <div className="bg-slate-50 p-6 rounded-2xl mb-6 space-y-4">
-                  <div className="flex justify-between items-center border-b border-slate-200 pb-4">
-                     <span className="font-bold text-slate-700">Course</span>
-                     <span className="text-slate-800 font-medium text-right ml-4">{currentClass.name}</span>
+               <div className="bg-slate-950/70 p-5 rounded-2xl border border-slate-800/80 space-y-3">
+                  <div className="flex justify-between items-center text-xs">
+                     <span className="text-slate-400">Target Track:</span>
+                     <span className="text-white font-bold text-right truncate ml-2">{currentClass.name}</span>
                   </div>
-                  <div className="flex justify-between items-center pb-2">
-                     <span className="font-bold text-slate-700">Amount</span>
-                     <span className="font-extrabold text-2xl text-emerald-600">BDT {currentClass.price}</span>
+                  <div className="flex justify-between items-center text-xs border-t border-slate-800/80 pt-2">
+                     <span className="text-slate-400">Enrollment Fee:</span>
+                     <span className="font-mono font-extrabold text-lg text-emerald-400">BDT {currentClass.price || category?.price || 0}</span>
                   </div>
                </div>
 
-               <div className="space-y-4 mb-6">
+               <div className="space-y-4">
                  {adminSettings?.bankAccount && (
-                   <div className="p-4 bg-indigo-50 border border-indigo-100 rounded-xl">
-                     <p className="text-xs text-indigo-500 font-bold uppercase mb-1">Send money to</p>
-                     <p className="font-mono text-indigo-900 font-bold">{adminSettings.bankAccount}</p>
+                   <div className="p-3.5 bg-indigo-500/10 border border-indigo-500/20 rounded-xl text-center">
+                     <p className="text-[10px] text-indigo-400 font-bold uppercase tracking-wider mb-0.5">Send Payment To</p>
+                     <p className="font-mono text-sm text-white font-bold">{adminSettings.bankAccount}</p>
                    </div>
                  )}
                   <div>
-                    <label className="block text-sm font-bold text-slate-700 mb-1">Transaction ID</label>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Transaction ID (TrxID)</label>
                     <input 
                       type="text"
                       value={transactionId}
                       onChange={(e) => setTransactionId(e.target.value)}
-                      placeholder="Enter bKash/Nagad/Rocket TrxID"
-                      className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono"
+                      placeholder="e.g. bKash / Nagad TrxID"
+                      className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-indigo-500 font-mono"
                     />
                   </div>
                   <button 
                     onClick={handleBuy}
-                    className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 rounded-xl transition-colors shadow-sm flex justify-center items-center gap-2"
+                    className="w-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold py-3.5 rounded-xl transition-all shadow-lg shadow-indigo-600/20 flex justify-center items-center gap-2 text-xs uppercase tracking-wider cursor-pointer"
                   >
-                    Send to WhatsApp
+                    Verify via WhatsApp
                   </button>
                   {paymentSent && (
-                    <p className="text-sm text-emerald-600 text-center font-bold mt-4 p-3 bg-emerald-50 rounded-lg">
-                      Payment info sent! Please wait for admin confirmation.
+                    <p className="text-xs text-emerald-400 text-center font-bold p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl">
+                      Verification request dispatched! Waiting for admin approval.
                     </p>
                   )}
                </div>
@@ -2399,7 +2651,7 @@ function ClassroomView({ activeVideo, classes, setClasses, categories, completed
           </div>
         ) : (
           <>
-            <div className="bg-black w-full aspect-video relative flex-shrink-0 shadow-lg">
+            <div className="bg-black w-full aspect-video relative flex-shrink-0 shadow-2xl border-b border-slate-800">
               <YouTube 
                 videoId={currentClass.videoId} 
                 opts={{ width: '100%', height: '100%', playerVars: { autoplay: 1, modestbranding: 1, rel: 0, showinfo: 0, controls: 1 } }}
@@ -2408,67 +2660,82 @@ function ClassroomView({ activeVideo, classes, setClasses, categories, completed
               />
             </div>
 
-            <div className="p-6 md:p-8 bg-white flex-1 overflow-y-auto flex flex-col md:flex-row gap-8">
-              <div className="flex-1">
-                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
-                   <div>
-                     <h1 className="text-3xl font-extrabold text-slate-800">{currentClass.name}</h1>
-                     <p className="text-slate-500 mt-2 text-sm max-w-2xl">{currentClass.description}</p>
+            <div className="p-6 md:p-8 flex-1 flex flex-col md:flex-row gap-8">
+              <div className="flex-1 space-y-4">
+                 <div>
+                   <div className="flex items-center gap-2 mb-1">
+                     <span className="text-[11px] font-bold font-mono text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-0.5 rounded-full uppercase">
+                       {category?.name || 'Lesson'}
+                     </span>
+                     {currentClass.year && (
+                       <span className="text-[11px] font-bold font-mono text-slate-400 bg-slate-800 px-2.5 py-0.5 rounded-full">
+                         {currentClass.year}
+                       </span>
+                     )}
                    </div>
-                   <div className="flex flex-wrap items-center gap-2">
-                     <button 
-                        onClick={toggleDownload}
-                        className={`px-4 py-3 rounded-xl font-bold transition-colors flex items-center gap-2 shadow-sm ${
-                          currentClass.isDownloaded ? 'bg-green-50 text-green-600 border border-green-200 hover:bg-green-100' : 'bg-slate-100 text-slate-600 border border-slate-200 hover:bg-slate-200'
-                        }`}
-                      >
-                        <Download size={18} /> {currentClass.isDownloaded ? 'Downloaded' : 'Download for Offline'}
-                      </button>
-                     <button 
-                        onClick={() => {
-                          const newCompleted = isCompleted 
-                            ? completedClasses.filter((id: string) => id !== currentClass.id)
-                            : [...completedClasses, currentClass.id];
-                          setCompletedClasses(newCompleted);
-                          if (!isCompleted && nextClass) onPlay(nextClass.id);
-                        }}
-                        className={`px-6 py-3 rounded-xl font-bold transition-colors whitespace-nowrap shadow-sm flex items-center gap-2 ${
-                          isCompleted ? 'bg-green-100 text-green-700 border-2 border-green-500' : 'bg-indigo-600 text-white hover:bg-indigo-700'
-                        }`}
-                      >
-                        {isCompleted ? 'Completed ✓' : 'Complete & Next Class'}
-                      </button>
-                   </div>
-                </div>
+                   <h1 className="text-2xl md:text-3xl font-extrabold text-white">{currentClass.name}</h1>
+                   <p className="text-slate-400 mt-2 text-xs leading-relaxed max-w-2xl">{currentClass.description}</p>
+                 </div>
+
+                 <div className="flex flex-wrap items-center gap-3 pt-4 border-t border-slate-800/80">
+                   <button 
+                      onClick={toggleDownload}
+                      className={`px-4 py-2.5 rounded-xl font-bold text-xs transition-all flex items-center gap-2 cursor-pointer border ${
+                        currentClass.isDownloaded 
+                          ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' 
+                          : 'bg-slate-900 hover:bg-slate-800 text-slate-300 border-slate-800'
+                      }`}
+                    >
+                      <Download size={15} /> {currentClass.isDownloaded ? 'Downloaded Offline' : 'Save for Offline'}
+                    </button>
+                   <button 
+                      onClick={() => {
+                        const newCompleted = isCompleted 
+                          ? completedClasses.filter((id: string) => id !== currentClass.id)
+                          : [...completedClasses, currentClass.id];
+                        setCompletedClasses(newCompleted);
+                        if (!isCompleted && nextClass) onPlay(nextClass.id);
+                      }}
+                      className={`px-5 py-2.5 rounded-xl font-bold text-xs transition-all shadow-md flex items-center gap-2 cursor-pointer border ${
+                        isCompleted 
+                          ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30' 
+                          : 'bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white border-transparent shadow-indigo-600/20'
+                      }`}
+                    >
+                      {isCompleted ? 'Lesson Completed ✓' : 'Complete & Next Lesson'}
+                    </button>
+                 </div>
               </div>
               
-              <div className="w-full md:w-80 flex flex-col h-64 md:h-auto border border-slate-200 rounded-2xl overflow-hidden bg-slate-50">
-                <div className="p-3 border-b border-slate-200 bg-white font-bold text-slate-700 text-sm">
-                  Personal Notes
+              {/* Sidebar Notes */}
+              <div className="w-full md:w-80 flex flex-col h-72 md:h-auto border border-slate-800/80 rounded-2xl overflow-hidden bg-slate-900/90 shadow-lg">
+                <div className="p-3 border-b border-slate-800/80 bg-slate-950 font-bold text-white text-xs flex items-center justify-between">
+                  <span>Class Notes</span>
+                  <span className="text-[10px] text-slate-500 font-mono">{notes.length} items</span>
                 </div>
-                <div className="flex-1 p-4 overflow-y-auto space-y-3">
-                  {notes.length === 0 && <div className="text-xs text-slate-400 text-center mt-4">No notes yet.</div>}
+                <div className="flex-1 p-3 overflow-y-auto space-y-2.5">
+                  {notes.length === 0 && <div className="text-xs text-slate-500 text-center mt-6 italic">No notes created for this lesson yet.</div>}
                   {notes.map((n, idx) => (
-                    <div key={idx} className="bg-white p-3 rounded-lg text-sm text-slate-700 shadow-sm border border-slate-100">
+                    <div key={idx} className="bg-slate-950/70 p-3 rounded-xl text-xs text-slate-300 border border-slate-800/80 leading-relaxed">
                       {n.content}
                     </div>
                   ))}
                 </div>
-                <div className="p-3 bg-white border-t border-slate-200 flex gap-2">
+                <div className="p-2.5 bg-slate-950 border-t border-slate-800/80 flex gap-2">
                   <input 
                      type="text" 
                      value={note}
                      onChange={e => setNote(e.target.value)}
-                     placeholder="Jot down a note..."
-                     className="flex-1 px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+                     placeholder="Jot down a quick note..."
+                     className="flex-1 bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500"
                      onKeyDown={e => e.key === 'Enter' && addNote()}
                   />
                   <button 
                      onClick={addNote}
                      disabled={!note.trim()}
-                     className="bg-indigo-600 text-white w-10 h-10 rounded-lg flex items-center justify-center hover:bg-indigo-700 disabled:opacity-50 transition-colors"
+                     className="bg-indigo-600 text-white px-3 py-2 rounded-lg hover:bg-indigo-500 disabled:opacity-50 transition-all flex items-center justify-center cursor-pointer"
                   >
-                    <Plus size={16} />
+                    <Plus size={14} />
                   </button>
                 </div>
               </div>

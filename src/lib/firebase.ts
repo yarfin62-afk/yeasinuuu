@@ -1,8 +1,12 @@
 import { initializeApp } from 'firebase/app';
 import { 
   initializeFirestore, 
+  persistentLocalCache, 
+  persistentMultipleTabManager,
+  memoryLocalCache,
   doc, 
   getDoc, 
+  getDocFromCache,
   setDoc, 
   onSnapshot,
   getDocFromServer
@@ -17,22 +21,86 @@ const firebaseConfig = {
   messagingSenderId: "1067634462434"
 };
 
-// Initialize Firebase
+// Initialize Firebase App
 const app = initializeApp(firebaseConfig);
 
-// Initialize Firestore with custom database ID
-export const db = initializeFirestore(app, {}, "ai-studio-skillflowyoutube-20ad15a1-3a88-49ab-a5f9-7e7fbc032583");
+// Initialize Firestore with persistent cache and fallback
+let firestoreDb: ReturnType<typeof initializeFirestore>;
+try {
+  firestoreDb = initializeFirestore(app, {
+    localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+  }, "ai-studio-skillflowyoutube-20ad15a1-3a88-49ab-a5f9-7e7fbc032583");
+} catch {
+  firestoreDb = initializeFirestore(app, {
+    localCache: memoryLocalCache()
+  }, "ai-studio-skillflowyoutube-20ad15a1-3a88-49ab-a5f9-7e7fbc032583");
+}
 
-// Test Connection on Boot
+export const db = firestoreDb;
+
+// Skill Required Error Handling Schema
+export enum OperationType {
+  CREATE = 'create',
+  UPDATE = 'update',
+  DELETE = 'delete',
+  LIST = 'list',
+  GET = 'get',
+  WRITE = 'write',
+}
+
+export interface FirestoreErrorInfo {
+  error: string;
+  operationType: OperationType;
+  path: string | null;
+  authInfo: {
+    userId?: string | null;
+    email?: string | null;
+    emailVerified?: boolean | null;
+    isAnonymous?: boolean | null;
+    tenantId?: string | null;
+    providerInfo?: {
+      providerId?: string | null;
+      email?: string | null;
+    }[];
+  };
+}
+
+export function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null) {
+  const errMessage = error instanceof Error ? error.message : String(error);
+  const errInfo: FirestoreErrorInfo = {
+    error: errMessage,
+    authInfo: {
+      userId: null,
+      email: null,
+      emailVerified: null,
+      isAnonymous: null,
+      tenantId: null,
+      providerInfo: []
+    },
+    operationType,
+    path
+  };
+  
+  if (errMessage.includes('offline') || errMessage.includes('Could not reach Cloud Firestore')) {
+    console.warn(`Firestore [${operationType}] offline mode at path '${path}':`, errMessage);
+  } else {
+    console.error('Firestore Error Details:', JSON.stringify(errInfo));
+  }
+  return errInfo;
+}
+
+// Test Connection on Boot gracefully without raising unhandled rejection
 async function testConnection() {
   try {
-    await getDocFromServer(doc(db, 'workspaces', 'connection_test'));
-    console.log("Firestore connection test: SUCCESS");
-  } catch (error) {
-    if (error instanceof Error && error.message.includes('offline')) {
-      console.warn("Firebase client is currently offline. Operating in cache mode.");
+    const testDocRef = doc(db, 'workspaces', 'connection_test');
+    await getDocFromServer(testDocRef);
+    console.log("Firestore connection test: ONLINE");
+  } catch (error: any) {
+    const msg = error?.message || String(error);
+    if (msg.includes('offline') || msg.includes('Could not reach Cloud Firestore')) {
+      console.info("Firestore operating in offline / local cache mode.");
     } else {
-      console.error("Firestore connection failed:", error);
+      console.warn("Firestore connection check note:", msg);
     }
   }
 }
@@ -59,17 +127,31 @@ export interface WorkspaceData {
   };
 }
 
-// Fetch a workspace by registration number
+// Fetch a workspace by registration number with offline fallback
 export async function getWorkspace(registrationNumber: string): Promise<WorkspaceData | null> {
   const docId = getWorkspaceDocId(registrationNumber);
   const docRef = doc(db, 'workspaces', docId);
+  
   try {
     const docSnap = await getDoc(docRef);
     if (docSnap.exists()) {
       return docSnap.data() as WorkspaceData;
     }
-  } catch (error) {
-    console.error("Error fetching workspace from Firestore:", error);
+  } catch (error: any) {
+    const msg = error?.message || String(error);
+    if (msg.includes('offline') || msg.includes('Could not reach Cloud Firestore')) {
+      console.info(`Firestore client offline while getting workspace '${docId}', falling back to cache.`);
+      try {
+        const cacheSnap = await getDocFromCache(docRef);
+        if (cacheSnap.exists()) {
+          return cacheSnap.data() as WorkspaceData;
+        }
+      } catch (cacheError) {
+        // Not in cache yet
+      }
+    } else {
+      handleFirestoreError(error, OperationType.GET, `workspaces/${docId}`);
+    }
   }
   return null;
 }
@@ -84,9 +166,14 @@ export async function saveWorkspace(registrationNumber: string, data: Omit<Works
   };
   try {
     await setDoc(docRef, payload, { merge: true });
-  } catch (error) {
-    console.error("Error saving workspace to Firestore:", error);
-    throw error;
+  } catch (error: any) {
+    const msg = error?.message || String(error);
+    if (msg.includes('offline') || msg.includes('Could not reach Cloud Firestore')) {
+      console.info("Workspace save buffered for offline sync.");
+    } else {
+      handleFirestoreError(error, OperationType.WRITE, `workspaces/${docId}`);
+      throw error;
+    }
   }
 }
 
@@ -99,6 +186,11 @@ export function subscribeToWorkspace(registrationNumber: string, callback: (data
       callback(docSnap.data() as WorkspaceData);
     }
   }, (error) => {
-    console.error("Error in real-time workspace subscription:", error);
+    const msg = error?.message || String(error);
+    if (msg.includes('offline') || msg.includes('Could not reach Cloud Firestore') || (error as any).code === 'unavailable') {
+      console.info("Firestore subscription operating in offline mode.");
+    } else {
+      handleFirestoreError(error, OperationType.GET, `workspaces/${docId}`);
+    }
   });
 }
