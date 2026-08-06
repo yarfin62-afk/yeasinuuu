@@ -6,7 +6,7 @@ import {
   Trash2, Download, Youtube, ListTodo, Users, Search,
   GraduationCap, BookOpen, UserCircle, Send, LayoutDashboard, BrainCircuit, HardDrive,
   Cloud, CloudOff, RefreshCw, Loader2, Check, Settings, Lock, ChevronRight,
-  Sparkles, Image as ImageIcon, Filter, AlertTriangle, ArrowLeft, Eye, Grid, Layers, ShieldAlert
+  Sparkles, Image as ImageIcon, Filter, AlertTriangle, ArrowLeft, Eye, Grid, Layers, ShieldAlert, LogOut
 } from 'lucide-react';
 import YouTube from 'react-youtube';
 import { getWorkspace, saveWorkspace, subscribeToWorkspace } from './lib/firebase';
@@ -184,9 +184,9 @@ export default function App() {
   const [todos, setTodos] = useState<Todo[]>(() => getInitialState('todos', []));
   const [clients, setClients] = useState<ClientNeed[]>(() => getInitialState('clients', []));
   
-  // Require login every session/refresh
-  const [userName, setUserName] = useState('');
-  const [userNumber, setUserNumber] = useState('');
+  // Retain login state across refreshes
+  const [userName, setUserName] = useState(() => localStorage.getItem('userName') || '');
+  const [userNumber, setUserNumber] = useState(() => localStorage.getItem('userNumber') || '');
   const [creatorName, setCreatorName] = useState(() => localStorage.getItem('creatorName') || '');
   
   const [showConfetti, setShowConfetti] = useState(false);
@@ -496,6 +496,8 @@ export default function App() {
                   if (e.key === 'Enter' && loginName.trim() && loginNumber.trim()) {
                     setUserName(loginName.trim());
                     setUserNumber(loginNumber.trim());
+                    localStorage.setItem('userName', loginName.trim());
+                    localStorage.setItem('userNumber', loginNumber.trim());
                     setActiveTab('dashboard');
                   }
                 }}
@@ -507,6 +509,8 @@ export default function App() {
                 if (loginName.trim() && loginNumber.trim()) {
                   setUserName(loginName.trim());
                   setUserNumber(loginNumber.trim());
+                  localStorage.setItem('userName', loginName.trim());
+                  localStorage.setItem('userNumber', loginNumber.trim());
                   setActiveTab('dashboard');
                 } else {
                   alert("Please enter both your Name and Registration Number.");
@@ -845,6 +849,13 @@ export default function App() {
               isAdmin={isAdmin}
               adminSettings={adminSettings}
               setAdminSettings={setAdminSettings}
+              onLogout={() => {
+                localStorage.removeItem('userName');
+                localStorage.removeItem('userNumber');
+                setUserName('');
+                setUserNumber('');
+                setActiveTab('dashboard');
+              }}
             />
           )}
         </AnimatePresence>
@@ -1152,88 +1163,125 @@ function DashboardView({ classes, categories, completedClasses, onCompleteAll, o
         </div>
       </div>
 
-      {/* Category Progress Roadmap */}
+{/* Category Progress Roadmap */}
       <div className="mt-12 space-y-6">
         <div className="flex items-center justify-between">
           <div>
             <h3 className="text-xl font-bold text-white">Learning Roadmap</h3>
-            <p className="text-xs text-slate-400">Structured course categories and video progress</p>
+            <p className="text-xs text-slate-400">Interactive flowchart of your curriculum</p>
           </div>
           <span className="text-xs font-bold text-indigo-400 bg-indigo-500/10 border border-indigo-500/20 px-3 py-1 rounded-full uppercase">
-            {categories.length} Track Categories
+            {categories.length} Modules
           </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <AnimatePresence>
-            {categories.map((cat: any) => {
-              const catClasses = classes.filter((c: any) => c.categoryId === cat.id);
-              const completedCatCount = catClasses.filter((c: any) => completedClasses.includes(c.id)).length;
-              const isAllCompleted = catClasses.length > 0 && completedCatCount === catClasses.length;
+        <div className="relative pt-10 pb-16 overflow-hidden rounded-3xl bg-slate-900/40 border border-slate-800/80 px-4 md:px-12 flex flex-col items-center">
+          <div className="zigzag-path"></div>
 
-              return (
-                <motion.div 
-                  layout
-                  key={cat.id} 
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  className="bg-slate-900/90 rounded-3xl p-6 border border-slate-800/80 shadow-lg backdrop-blur-xl flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="flex justify-between items-start mb-4">
-                      <div>
-                        <h4 className="font-bold text-lg text-white">{cat.name}</h4>
-                        <p className="text-xs text-slate-400 line-clamp-1 mt-0.5">{cat.description || 'Comprehensive module curriculum'}</p>
-                      </div>
-                      <span className={`text-xs font-bold px-3 py-1 rounded-full border font-mono ${
-                        isAllCompleted 
-                          ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' 
-                          : 'bg-indigo-500/10 border-indigo-500/20 text-indigo-300'
-                      }`}>
-                        {completedCatCount}/{catClasses.length} Done
-                      </span>
-                    </div>
+          <div className="relative z-10 w-full max-w-xl flex flex-col gap-12">
+            <AnimatePresence>
+              {categories.map((cat: any, index: number) => {
+                const catClasses = classes.filter((c: any) => c.categoryId === cat.id);
+                const completedCatCount = catClasses.filter((c: any) => completedClasses.includes(c.id)).length;
+                const isAllCompleted = catClasses.length > 0 && completedCatCount === catClasses.length;
 
-                    {catClasses.length > 0 ? (
-                      <div className="space-y-2.5 mt-4">
-                        {catClasses.map((c: any) => {
-                          const isCompleted = completedClasses.includes(c.id);
-                          return (
-                            <div 
-                              key={c.id} 
-                              className="flex items-center justify-between p-3 bg-slate-950/60 rounded-2xl border border-slate-800/60 hover:border-indigo-500/30 transition-all group"
-                            >
-                              <div className="flex items-center gap-3 min-w-0 pr-2">
-                                {isCompleted ? (
-                                  <CheckCircle2 size={16} className="text-emerald-400 flex-shrink-0" />
-                                ) : (
-                                  <div className="w-4 h-4 rounded-full border border-slate-600 flex-shrink-0" />
-                                )}
-                                <span className={`text-xs font-medium truncate ${isCompleted ? 'text-slate-500 line-through' : 'text-slate-200'}`}>
-                                  {c.name}
-                                </span>
-                              </div>
-                              <button 
-                                onClick={() => onPlay(c.id)} 
-                                className="w-8 h-8 rounded-xl bg-indigo-500/10 hover:bg-indigo-600 text-indigo-400 hover:text-white flex items-center justify-center flex-shrink-0 transition-all cursor-pointer"
-                              >
-                                <PlayCircle size={15} />
-                              </button>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <div className="text-xs text-slate-500 italic py-6 text-center border border-dashed rounded-2xl border-slate-800/80">
-                        No lessons added to this category yet.
-                      </div>
+                return (
+                  <div key={cat.id} className="zigzag-item relative w-full" style={{ animationDelay: `${index * 0.15}s` }}>
+                    
+                    {/* SVG Connector Line to the next node */}
+                    {index < categories.length - 1 && (
+                      <svg className="absolute left-1/2 top-full w-full h-12 overflow-visible z-0 hidden md:block pointer-events-none" style={{ transform: 'translateX(-50%)' }}>
+                        <line 
+                          x1="50%" 
+                          y1="0" 
+                          x2={index % 2 === 0 ? "calc(50% - 60px)" : "calc(50% + 60px)"} 
+                          y2="48" 
+                          stroke="#6366F1" 
+                          strokeWidth="2" 
+                          strokeDasharray="5 5"
+                          className="opacity-50"
+                        />
+                      </svg>
                     )}
+
+                    <motion.div 
+                      layout
+                      className="relative bg-slate-900/90 rounded-3xl p-6 border border-slate-700/80 shadow-2xl backdrop-blur-xl flex flex-col w-full"
+                    >
+                      {/* Top Node connector dot */}
+                      <div className="absolute w-4 h-4 rounded-full bg-indigo-500 border-4 border-slate-900 shadow-[0_0_15px_rgba(99,102,241,0.6)] z-20 hidden md:block"
+                        style={{ left: '50%', transform: 'translate(-50%, -50%)', top: '0' }}
+                      ></div>
+                      
+                      {/* Bottom Node connector dot */}
+                      {index < categories.length - 1 && (
+                        <div className="absolute w-4 h-4 rounded-full bg-indigo-500 border-4 border-slate-900 z-20 hidden md:block"
+                          style={{ left: '50%', transform: 'translate(-50%, 50%)', bottom: '0' }}
+                        ></div>
+                      )}
+
+                      <div>
+                      <div className="flex justify-between items-start mb-4">
+                        <div>
+                          <h4 className="font-bold text-lg text-white">{cat.name}</h4>
+                          <p className="text-xs text-slate-400 line-clamp-1 mt-0.5">{cat.description || 'Comprehensive module curriculum'}</p>
+                        </div>
+                        <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full border font-mono ${
+                          isAllCompleted 
+                            ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' 
+                            : 'bg-indigo-500/10 border-indigo-500/20 text-indigo-300'
+                        }`}>
+                          {completedCatCount}/{catClasses.length} Done
+                        </span>
+                      </div>
+
+                      {catClasses.length > 0 ? (
+                        <div className="space-y-2 mt-4 relative">
+                          {/* Inner lesson connector line */}
+                          <div className="absolute top-4 bottom-4 left-3 w-px bg-slate-800 z-0 hidden sm:block"></div>
+                          
+                          {catClasses.map((c: any, i: number) => {
+                            const isCompleted = completedClasses.includes(c.id);
+                            return (
+                              <div 
+                                key={c.id} 
+                                className="relative z-10 flex items-center justify-between p-2.5 bg-slate-950/80 rounded-2xl border border-slate-800/80 hover:border-indigo-500/40 transition-all group sm:ml-6"
+                              >
+                                {/* Lesson dot */}
+                                <div className={`absolute -left-6 w-2 h-2 rounded-full border hidden sm:block ${isCompleted ? 'bg-emerald-500 border-emerald-500' : 'bg-slate-900 border-slate-600'}`}></div>
+
+                                <div className="flex items-center gap-3 min-w-0 pr-2">
+                                  {isCompleted ? (
+                                    <CheckCircle2 size={14} className="text-emerald-400 flex-shrink-0" />
+                                  ) : (
+                                    <PlayCircle size={14} className="text-slate-500 flex-shrink-0" />
+                                  )}
+                                  <span className={`text-xs font-medium truncate ${isCompleted ? 'text-slate-500 line-through' : 'text-slate-200'}`}>
+                                    {c.name}
+                                  </span>
+                                </div>
+                                <button 
+                                  onClick={() => onPlay(c.id)} 
+                                  className="w-7 h-7 rounded-lg bg-indigo-500/10 hover:bg-indigo-600 text-indigo-400 hover:text-white flex items-center justify-center flex-shrink-0 transition-all cursor-pointer"
+                                >
+                                  <PlayCircle size={14} />
+                                </button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div className="mt-4 p-4 rounded-2xl bg-slate-950/40 border border-slate-800/60 text-center">
+                          <p className="text-xs text-slate-500">No lessons in this module yet.</p>
+                        </div>
+                      )}
+                    </div>
+                  </motion.div>
                   </div>
-                </motion.div>
-              );
-            })}
-          </AnimatePresence>
+                );
+              })}
+            </AnimatePresence>
+          </div>
         </div>
 
         {categories.length === 0 && (
@@ -1323,6 +1371,7 @@ function CoursesView({ categories, setCategories, classes, setClasses, purchased
     setClasses(newCls);
     localStorage.setItem('categories', JSON.stringify(newCats));
     localStorage.setItem('classes', JSON.stringify(newCls));
+
     if (selectedCatId === targetId) {
       setSelectedCatId(newCats.length > 0 ? newCats[0].id : null);
     }
@@ -2333,7 +2382,7 @@ function AccessManagementView({ categories }: any) {
   );
 }
 
-function ProfileView({ userName, setUserName, userNumber, setUserNumber, syncStatus, lastSyncedAt, isAdmin, adminSettings, setAdminSettings }: any) {
+function ProfileView({ userName, setUserName, userNumber, setUserNumber, syncStatus, lastSyncedAt, isAdmin, adminSettings, setAdminSettings, onLogout }: any) {
   return (
     <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -15 }} className="max-w-3xl mx-auto space-y-8">
       {isAdmin && (
@@ -2455,6 +2504,13 @@ function ProfileView({ userName, setUserName, userNumber, setUserNumber, syncSta
             </span>
           </div>
         </div>
+
+        <button 
+          onClick={onLogout}
+          className="w-full py-4 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-2xl transition-all shadow-lg flex items-center justify-center gap-2"
+        >
+          <LogOut size={18} /> Logout Session
+        </button>
       </div>
     </motion.div>
   );
