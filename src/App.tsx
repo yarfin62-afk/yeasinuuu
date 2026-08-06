@@ -48,8 +48,11 @@ type ClientNeed = {
 
 // Utilities
 const extractVideoId = (url: string) => {
-  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
-  const match = url.match(regExp);
+  if (!url) return null;
+  const trimmed = url.trim();
+  if (trimmed.length === 11 && !trimmed.includes('/')) return trimmed;
+  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|shorts\/|watch\?v=|&v=)([^#&?]*).*/;
+  const match = trimmed.match(regExp);
   return (match && match[2].length === 11) ? match[2] : null;
 };
 
@@ -153,38 +156,37 @@ const DEFAULT_CLASSES: ClassItem[] = [
   { id: 'c13', categoryId: 'cat-cyber', youtubeUrl: 'https://www.youtube.com/watch?v=inWWhr5tnEA', videoId: 'inWWhr5tnEA', name: 'Cyber Security Fundamentals', description: 'Introduction to networking, firewall defense, and online privacy.', duration: 32, completed: false, order: 1, year: '2026', tags: ['Cyber', 'Security'] }
 ];
 
-function mergeCategories(primary: Category[] = [], secondary: Category[] = []): Category[] {
-  const map = new Map<string, Category>();
-  secondary.forEach(c => { if (c && c.id) map.set(c.id, c); });
-  primary.forEach(c => { if (c && c.id) map.set(c.id, c); });
-  return Array.from(map.values());
-}
-
-function mergeClasses(primary: ClassItem[] = [], secondary: ClassItem[] = []): ClassItem[] {
-  const map = new Map<string, ClassItem>();
-  secondary.forEach(c => { if (c && c.id) map.set(c.id, c); });
-  primary.forEach(c => { if (c && c.id) map.set(c.id, c); });
-  return Array.from(map.values());
-}
-
 export default function App() {
   const [activeTab, setActiveTab] = useState<'dashboard' | 'categories' | 'category-detail' | 'courses' | 'classroom' | 'downloads' | 'todos' | 'clients' | 'profile'>('dashboard');
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   
   const [categories, setCategories] = useState<Category[]>(() => {
-    const saved = getInitialState<Category[]>('categories', []);
-    return mergeCategories(saved, DEFAULT_CATEGORIES);
+    const saved = localStorage.getItem('categories');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      } catch {}
+    }
+    return DEFAULT_CATEGORIES;
   });
   
   const [classes, setClasses] = useState<ClassItem[]>(() => {
-    const saved = getInitialState<ClassItem[]>('classes', []);
-    return mergeClasses(saved, DEFAULT_CLASSES);
+    const saved = localStorage.getItem('classes');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      } catch {}
+    }
+    return DEFAULT_CLASSES;
   });
   const [todos, setTodos] = useState<Todo[]>(() => getInitialState('todos', []));
   const [clients, setClients] = useState<ClientNeed[]>(() => getInitialState('clients', []));
   
-  const [userName, setUserName] = useState(() => localStorage.getItem('userName') || '');
-  const [userNumber, setUserNumber] = useState(() => localStorage.getItem('userNumber') || '');
+  // Require login every session/refresh
+  const [userName, setUserName] = useState('');
+  const [userNumber, setUserNumber] = useState('');
   const [creatorName, setCreatorName] = useState(() => localStorage.getItem('creatorName') || '');
   
   const [showConfetti, setShowConfetti] = useState(false);
@@ -225,27 +227,19 @@ export default function App() {
         if (!isSubscribed) return;
 
         if (userData) {
-          setTodos(userData.todos || []);
-          setClients(userData.clients || []);
-          setPurchasedClasses(userData.purchasedClasses || []);
-          setCompletedClasses(userData.completedClasses || []);
-          
-          const mergedCats = mergeCategories(userData.categories || [], DEFAULT_CATEGORIES);
-          const mergedCls = mergeClasses(userData.classes || [], DEFAULT_CLASSES);
-          setCategories(mergedCats);
-          setClasses(mergedCls);
+          if (Array.isArray(userData.todos)) setTodos(userData.todos);
+          if (Array.isArray(userData.clients)) setClients(userData.clients);
+          if (Array.isArray(userData.purchasedClasses)) setPurchasedClasses(userData.purchasedClasses);
+          if (Array.isArray(userData.completedClasses)) setCompletedClasses(userData.completedClasses);
+          if (Array.isArray(userData.categories)) setCategories(userData.categories);
+          if (Array.isArray(userData.classes)) setClasses(userData.classes);
 
           if (userData.userName && userData.userName !== userName) {
             setUserName(userData.userName);
           }
           setCreatorName(userData.userName || userName);
         } else {
-          // New User
-          const mergedCats = mergeCategories([], DEFAULT_CATEGORIES);
-          const mergedCls = mergeClasses([], DEFAULT_CLASSES);
-          setCategories(mergedCats);
-          setClasses(mergedCls);
-
+          // New User init
           const newUserData: any = {
             userName,
             userNumber,
@@ -253,8 +247,8 @@ export default function App() {
             clients,
             purchasedClasses,
             completedClasses,
-            categories: mergedCats,
-            classes: mergedCls,
+            categories,
+            classes,
           };
           if (isAdmin) {
             newUserData.adminSettings = adminSettings || { whatsappNumber: "", bankAccount: "" };
@@ -263,13 +257,25 @@ export default function App() {
           setCreatorName(userName);
         }
 
-        // Fetch Admin's Data if not Admin
+        // Fetch Admin's Data if not Admin (so admin created courses are visible to students)
         if (!isAdmin) {
           const adminData = await getWorkspace(ADMIN_NUMBER);
           if (adminData && isSubscribed) {
-            setCategories(prev => mergeCategories(prev, adminData.categories || []));
-            setClasses(prev => mergeClasses(prev, adminData.classes || []));
-            setAdminSettings(adminData.adminSettings || { whatsappNumber: '', bankAccount: '' });
+            if (Array.isArray(adminData.categories) && adminData.categories.length > 0) {
+              setCategories(prev => {
+                const existing = new Set(prev.map(c => c.id));
+                const newAdminCats = adminData.categories.filter((c: any) => c && c.id && !existing.has(c.id));
+                return newAdminCats.length > 0 ? [...prev, ...newAdminCats] : prev;
+              });
+            }
+            if (Array.isArray(adminData.classes) && adminData.classes.length > 0) {
+              setClasses(prev => {
+                const existing = new Set(prev.map(c => c.id));
+                const newAdminCls = adminData.classes.filter((c: any) => c && c.id && !existing.has(c.id));
+                return newAdminCls.length > 0 ? [...prev, ...newAdminCls] : prev;
+              });
+            }
+            if (adminData.adminSettings) setAdminSettings(adminData.adminSettings);
           }
         }
 
@@ -280,17 +286,12 @@ export default function App() {
         // Real-time Subscriptions
         unsubscribeUser = subscribeToWorkspace(userNumber, (freshData) => {
           if (!isSubscribed) return;
-          setTodos(freshData.todos || []);
-          setClients(freshData.clients || []);
-          setPurchasedClasses(freshData.purchasedClasses || []);
-          setCompletedClasses(freshData.completedClasses || []);
-          
-          if (freshData.categories && freshData.categories.length > 0) {
-            setCategories(prev => mergeCategories(prev, freshData.categories));
-          }
-          if (freshData.classes && freshData.classes.length > 0) {
-            setClasses(prev => mergeClasses(prev, freshData.classes));
-          }
+          if (Array.isArray(freshData.todos)) setTodos(freshData.todos);
+          if (Array.isArray(freshData.clients)) setClients(freshData.clients);
+          if (Array.isArray(freshData.purchasedClasses)) setPurchasedClasses(freshData.purchasedClasses);
+          if (Array.isArray(freshData.completedClasses)) setCompletedClasses(freshData.completedClasses);
+          if (Array.isArray(freshData.categories)) setCategories(freshData.categories);
+          if (Array.isArray(freshData.classes)) setClasses(freshData.classes);
 
           if (freshData.userName) {
             setUserName(freshData.userName);
@@ -303,13 +304,21 @@ export default function App() {
         if (!isAdmin) {
           unsubscribeAdmin = subscribeToWorkspace(ADMIN_NUMBER, (freshData) => {
             if (!isSubscribed) return;
-            if (freshData.categories && freshData.categories.length > 0) {
-              setCategories(prev => mergeCategories(prev, freshData.categories));
+            if (Array.isArray(freshData.categories) && freshData.categories.length > 0) {
+              setCategories(prev => {
+                const existing = new Set(prev.map(c => c.id));
+                const newAdminCats = freshData.categories.filter((c: any) => c && c.id && !existing.has(c.id));
+                return newAdminCats.length > 0 ? [...prev, ...newAdminCats] : prev;
+              });
             }
-            if (freshData.classes && freshData.classes.length > 0) {
-              setClasses(prev => mergeClasses(prev, freshData.classes));
+            if (Array.isArray(freshData.classes) && freshData.classes.length > 0) {
+              setClasses(prev => {
+                const existing = new Set(prev.map(c => c.id));
+                const newAdminCls = freshData.classes.filter((c: any) => c && c.id && !existing.has(c.id));
+                return newAdminCls.length > 0 ? [...prev, ...newAdminCls] : prev;
+              });
             }
-            setAdminSettings(freshData.adminSettings || { whatsappNumber: '', bankAccount: '' });
+            if (freshData.adminSettings) setAdminSettings(freshData.adminSettings);
           });
         }
 
@@ -344,10 +353,8 @@ export default function App() {
     localStorage.setItem('purchasedClasses', JSON.stringify(purchasedClasses));
     localStorage.setItem('completedClasses', JSON.stringify(completedClasses));
     localStorage.setItem('adminSettings', JSON.stringify(adminSettings));
-    localStorage.setItem('userName', userName);
-    localStorage.setItem('userNumber', userNumber);
-    localStorage.setItem('creatorName', creatorName);
-  }, [categories, classes, todos, clients, purchasedClasses, completedClasses, adminSettings, userName, userNumber, creatorName]);
+    if (creatorName) localStorage.setItem('creatorName', creatorName);
+  }, [categories, classes, todos, clients, purchasedClasses, completedClasses, adminSettings, creatorName]);
 
   // Continuous Auto-Save to Firestore when states change (Debounced)
   useEffect(() => {
@@ -368,6 +375,7 @@ export default function App() {
         };
         if (isAdmin) {
           payload.adminSettings = adminSettings || { whatsappNumber: "", bankAccount: "" };
+          await saveWorkspace(ADMIN_NUMBER, payload);
         }
         await saveWorkspace(userNumber, payload);
         
@@ -383,7 +391,7 @@ export default function App() {
           setSyncStatus('error');
         }
       }
-    }, 1500); // 1.5s debounce
+    }, 1200);
 
     return () => clearTimeout(saveTimeout);
   }, [categories, classes, todos, clients, purchasedClasses, completedClasses, adminSettings, isSyncInitialized, userName, userNumber, isAdmin]);
@@ -442,48 +450,48 @@ export default function App() {
 
   if (!isLoggedIn) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-950 text-slate-100 relative overflow-hidden font-sans p-4">
-        {/* Ambient Gradient Background Glows */}
-        <div className="absolute -top-40 -left-40 w-96 h-96 bg-indigo-600/20 rounded-full blur-3xl pointer-events-none"></div>
-        <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-purple-600/20 rounded-full blur-3xl pointer-events-none"></div>
+      <div className="min-h-screen flex items-center justify-center bg-slate-100 text-slate-900 relative overflow-hidden font-sans p-4">
+        {/* Subtle decorative background gradient accents */}
+        <div className="absolute -top-40 -left-40 w-96 h-96 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
+        <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl pointer-events-none"></div>
 
         <motion.div 
-          initial={{ opacity: 0, scale: 0.95, y: 10 }}
+          initial={{ opacity: 0, scale: 0.96, y: 10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          className="bg-slate-900/90 backdrop-blur-2xl p-8 md:p-10 rounded-3xl shadow-2xl w-full max-w-md relative z-10 border border-slate-800/80"
+          className="bg-white p-8 md:p-10 rounded-3xl shadow-xl w-full max-w-md relative z-10 border border-slate-200/90"
         >
           <div className="flex justify-center mb-6">
-            <div className="w-16 h-16 bg-gradient-to-tr from-indigo-600 via-purple-600 to-pink-500 rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-500/30">
+            <div className="w-16 h-16 bg-gradient-to-tr from-indigo-600 to-purple-600 rounded-2xl flex items-center justify-center shadow-md shadow-indigo-500/20">
               <GraduationCap size={36} className="text-white" />
             </div>
           </div>
           
-          <h1 className="text-3xl font-extrabold text-center bg-gradient-to-r from-white via-slate-200 to-indigo-300 bg-clip-text text-transparent mb-2">
+          <h1 className="text-3xl font-extrabold text-center text-slate-900 mb-2 tracking-tight">
             SkillFlow Pro
           </h1>
-          <p className="text-center text-slate-400 text-sm font-medium mb-8">
+          <p className="text-center text-slate-500 text-sm font-medium mb-8">
             Next-Gen Learning Academy & Course Suite
           </p>
           
           <div className="space-y-5">
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Full Name (পূর্ণ নাম)</label>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">Full Name (পূর্ণ নাম)</label>
               <input 
                 type="text" 
                 value={loginName}
                 onChange={e => setLoginName(e.target.value)}
                 placeholder="e.g. Yeasin Shah"
-                className="w-full px-4 py-3.5 bg-slate-950/80 rounded-xl border border-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 font-medium text-slate-100 placeholder-slate-600 outline-none transition-all"
+                className="w-full px-4 py-3.5 bg-slate-50 rounded-xl border border-slate-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20 font-medium text-slate-900 placeholder-slate-400 outline-none transition-all"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Registration ID (রেজিস্ট্রেশন নম্বর)</label>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">Registration ID (রেজিস্ট্রেশন নম্বর)</label>
               <input 
                 type="text" 
                 value={loginNumber}
                 onChange={e => setLoginNumber(e.target.value)}
                 placeholder="e.g. 556677 or ID-101"
-                className="w-full px-4 py-3.5 bg-slate-950/80 rounded-xl border border-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 font-medium text-slate-100 placeholder-slate-600 outline-none transition-all"
+                className="w-full px-4 py-3.5 bg-slate-50 rounded-xl border border-slate-300 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-600/20 font-medium text-slate-900 placeholder-slate-400 outline-none transition-all"
                 onKeyDown={e => {
                   if (e.key === 'Enter' && loginName.trim() && loginNumber.trim()) {
                     setUserName(loginName.trim());
@@ -492,24 +500,6 @@ export default function App() {
                   }
                 }}
               />
-            </div>
-
-            {/* Admin Quick Switch Helper */}
-            <div className="flex gap-2 text-xs">
-              <button 
-                type="button"
-                onClick={() => { setLoginName('yeasinshah'); setLoginNumber('556677'); }}
-                className="flex-1 py-1.5 px-2 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-400 border border-indigo-500/20 rounded-lg text-center font-bold transition-all"
-              >
-                ⚡ Fill Admin Login
-              </button>
-              <button 
-                type="button"
-                onClick={() => { setLoginName('Student User'); setLoginNumber('STU-101'); }}
-                className="flex-1 py-1.5 px-2 bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 rounded-lg text-center font-bold transition-all"
-              >
-                👤 Fill Student Login
-              </button>
             </div>
 
             <button 
@@ -522,14 +512,14 @@ export default function App() {
                   alert("Please enter both your Name and Registration Number.");
                 }
               }}
-              className="w-full py-4 bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-500 hover:from-indigo-500 hover:to-purple-500 text-white font-bold rounded-xl transition-all shadow-lg shadow-indigo-600/30 cursor-pointer flex items-center justify-center gap-2 text-base mt-2"
+              className="w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl transition-all shadow-md shadow-indigo-600/20 cursor-pointer flex items-center justify-center gap-2 text-base mt-2"
             >
               Enter Classroom Platform <ChevronRight size={18} />
             </button>
 
-            <div className="bg-slate-950/60 border border-slate-800/60 p-4 rounded-xl text-xs text-slate-400 space-y-2 leading-relaxed">
-              <p className="font-bold text-slate-200 flex items-center gap-1.5">
-                <Cloud size={14} className="text-emerald-400 animate-pulse" />
+            <div className="bg-slate-50 border border-slate-200/80 p-4 rounded-xl text-xs text-slate-600 space-y-1.5 leading-relaxed">
+              <p className="font-bold text-slate-800 flex items-center gap-1.5">
+                <Cloud size={14} className="text-emerald-600" />
                 Firestore Cloud Auto-Sync Enabled
               </p>
               <p>
@@ -1311,7 +1301,9 @@ function CoursesView({ categories, setCategories, classes, setClasses, purchased
       bannerUrl: newCatBanner || PRESET_BANNERS[Math.floor(Math.random() * PRESET_BANNERS.length)].url,
       description: newCatDesc.trim() || 'Comprehensive video course masterclass.'
     };
-    setCategories([...categories, newCat]);
+    const updatedCats = [...categories, newCat];
+    setCategories(updatedCats);
+    localStorage.setItem('categories', JSON.stringify(updatedCats));
     setNewCatName('');
     setNewCatPrice('');
     setNewCatBanner(PRESET_BANNERS[0].url);
@@ -1326,8 +1318,11 @@ function CoursesView({ categories, setCategories, classes, setClasses, purchased
     if (!courseToDelete) return;
     const targetId = courseToDelete.id;
     const newCats = categories.filter((c: any) => c.id !== targetId);
+    const newCls = classes.filter((c: any) => c.categoryId !== targetId);
     setCategories(newCats);
-    setClasses(classes.filter((c: any) => c.categoryId !== targetId));
+    setClasses(newCls);
+    localStorage.setItem('categories', JSON.stringify(newCats));
+    localStorage.setItem('classes', JSON.stringify(newCls));
     if (selectedCatId === targetId) {
       setSelectedCatId(newCats.length > 0 ? newCats[0].id : null);
     }
@@ -1337,7 +1332,7 @@ function CoursesView({ categories, setCategories, classes, setClasses, purchased
   const addClass = async () => {
     if (!url) { alert("Please provide a valid YouTube URL."); return; }
     const videoId = extractVideoId(url);
-    if (!videoId) { alert("Invalid YouTube URL."); return; }
+    if (!videoId) { alert("Invalid YouTube URL or Video ID."); return; }
     if (!selectedCatId) return;
 
     const maxOrder = catClasses.length > 0 ? Math.max(...catClasses.map((c: any) => c.order || 0)) : 0;
@@ -1357,17 +1352,23 @@ function CoursesView({ categories, setCategories, classes, setClasses, purchased
       year: classYear.trim() || '2026'
     };
     
-    setClasses([...classes, newClass]);
+    const updatedCls = [...classes, newClass];
+    setClasses(updatedCls);
+    localStorage.setItem('classes', JSON.stringify(updatedCls));
     setUrl(''); setClassName(''); setClassDesc(''); setClassDuration(''); setClassTags(''); setClassYear('');
     setShowAddLessonForm(false);
   };
 
   const toggleComplete = (id: string) => {
-    setClasses(classes.map((c: any) => c.id === id ? { ...c, completed: !c.completed } : c));
+    const updated = classes.map((c: any) => c.id === id ? { ...c, completed: !c.completed } : c);
+    setClasses(updated);
+    localStorage.setItem('classes', JSON.stringify(updated));
   };
 
   const removeClass = (id: string) => {
-    setClasses(classes.filter((c: any) => c.id !== id));
+    const updated = classes.filter((c: any) => c.id !== id);
+    setClasses(updated);
+    localStorage.setItem('classes', JSON.stringify(updated));
   };
 
   const handleBuy = () => {
