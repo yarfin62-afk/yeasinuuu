@@ -9,12 +9,12 @@ import {
   GraduationCap, BookOpen, UserCircle, Send, LayoutDashboard, BrainCircuit, HardDrive,
   Cloud, CloudOff, RefreshCw, Loader2, Check, Settings, Lock, ChevronRight,
   Sparkles, Image as ImageIcon, Filter, AlertTriangle, ArrowLeft, Eye, Grid, Layers, ShieldAlert, LogOut
-} from 'lucide-react';
+, MoreVertical, ListOrdered} from 'lucide-react';
 import YouTube from 'react-youtube';
 import { getWorkspace, saveWorkspace, subscribeToWorkspace } from './lib/firebase';
 
 // Types
-type Category = { price?: number; bannerUrl?: string; description?: string;
+type Category = { price?: number; bannerUrl?: string; description?: string; type?: 'academic' | 'professional';
   id: string;
   name: string;
 };
@@ -70,75 +70,75 @@ const getInitialState = <T,>(key: string, defaultValue: T): T => {
 
 const DEFAULT_CATEGORIES: Category[] = [
   { 
-    id: 'cat-python', 
-    name: 'Python for Data Science 🐍', 
+    id: 'cat-ict', 
+    name: 'HSC ICT Complete Prep 💻', 
     price: 0,
-    bannerUrl: 'https://images.unsplash.com/photo-1526379095098-d400fd0bfce8?q=80&w=1200&auto=format&fit=crop',
-    description: 'Master Python programming, Pandas, NumPy, and Data Visualization.'
+    type: 'academic',
+    bannerUrl: 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?q=80&w=1200&auto=format&fit=crop',
+    description: 'Complete syllabus for HSC Information and Communication Technology.'
   },
   { 
-    id: 'cat-marketing', 
-    name: 'Digital Marketing & Growth Masterclass 🚀', 
+    id: 'cat-bangla', 
+    name: 'HSC Bangla 1st & 2nd Paper 📖', 
     price: 0,
-    bannerUrl: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=1200&auto=format&fit=crop',
-    description: 'Learn SEO, Social Media Marketing, Content Strategy, and PPC Advertising.'
+    type: 'academic',
+    bannerUrl: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?q=80&w=1200&auto=format&fit=crop',
+    description: 'Comprehensive guide to HSC Bangla literature and grammar.'
   },
   { 
-    id: 'cat-design', 
-    name: 'UI/UX & Graphic Design Pro 🎨', 
+    id: 'cat-english', 
+    name: 'HSC English Grammar & Comp 📝', 
     price: 49,
-    bannerUrl: 'https://images.unsplash.com/photo-1561070791-2526d30994b5?q=80&w=1200&auto=format&fit=crop',
-    description: 'Master Figma, Adobe XD, layout composition, and user experience principles.'
+    type: 'academic',
+    bannerUrl: 'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?q=80&w=1200&auto=format&fit=crop',
+    description: 'Master English grammar, vocabulary, and composition for boards.'
+  },
+  { 
+    id: 'cat-accounting', 
+    name: 'Accounting Principles 📊', 
+    price: 49,
+    type: 'academic',
+    bannerUrl: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?q=80&w=1200&auto=format&fit=crop',
+    description: 'Clear concepts for HSC Accounting 1st and 2nd Paper.'
+  },
+  { 
+    id: 'cat-finance', 
+    name: 'Finance & Banking 🏦', 
+    price: 49,
+    type: 'academic',
+    bannerUrl: 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?q=80&w=1200&auto=format&fit=crop',
+    description: 'Finance, Banking, and Insurance fundamentals.'
   },
   { 
     id: 'cat-business', 
-    name: 'Entrepreneurship & Startup Strategy 💼', 
-    price: 99,
-    bannerUrl: 'https://images.unsplash.com/photo-1556761175-5973dc0f32b7?q=80&w=1200&auto=format&fit=crop',
-    description: 'Build your startup from ground up. Learn funding, scaling, and team management.'
+    name: 'Business Organization 🏢', 
+    price: 49,
+    type: 'academic',
+    bannerUrl: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=1200&auto=format&fit=crop',
+    description: 'Business Organization and Management for Commerce students.'
   },
   { 
-    id: 'cat-video', 
-    name: 'Video Editing & Motion Graphics 🎬', 
-    price: 79,
-    bannerUrl: 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?q=80&w=1200&auto=format&fit=crop',
-    description: 'Create cinematic videos using Premiere Pro and After Effects.'
+    id: 'cat-economics', 
+    name: 'Economics Theory 📉', 
+    price: 49,
+    type: 'academic',
+    bannerUrl: 'https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?q=80&w=1200&auto=format&fit=crop',
+    description: 'Micro and Macro Economics for HSC.'
   }
 ];
 
 const DEFAULT_CLASSES: ClassItem[] = [
-  // Python for Data Science
-  { id: 'p1', categoryId: 'cat-python', youtubeUrl: 'https://www.youtube.com/watch?v=kqtD5dpn9C8', videoId: 'kqtD5dpn9C8', name: 'Python for Beginners - Full Course', description: 'Introduction to Python programming language.', duration: 60, completed: false, order: 1, year: '2026', tags: ['Python', 'Beginner'] },
-  { id: 'p2', categoryId: 'cat-python', youtubeUrl: 'https://www.youtube.com/watch?v=r-uOLxNrNk8', videoId: 'r-uOLxNrNk8', name: 'Data Analysis with Pandas', description: 'Mastering data manipulation with Pandas library.', duration: 45, completed: false, order: 2, year: '2026', tags: ['Pandas', 'Data'] },
+  // HSC ICT
+  { id: 'ict1', categoryId: 'cat-ict', youtubeUrl: 'https://www.youtube.com/watch?v=1', videoId: 'dQw4w9WgXcQ', name: 'Chapter 1: Global Village & Virtual Reality', description: 'Introduction to ICT and Global Village concepts.', duration: 45, completed: false, order: 1, year: '2026', tags: ['ICT', 'Chapter 1'] },
+  { id: 'ict2', categoryId: 'cat-ict', youtubeUrl: 'https://www.youtube.com/watch?v=2', videoId: 'jNQXAC9IVRw', name: 'Chapter 2: Communication Systems & Networking', description: 'Data communication methods and network topologies.', duration: 55, completed: false, order: 2, year: '2026', tags: ['ICT', 'Networking'] },
+  { id: 'ict3', categoryId: 'cat-ict', youtubeUrl: 'https://www.youtube.com/watch?v=3', videoId: 'M7lc1UVf-VE', name: 'Chapter 3: Number Systems & Digital Devices', description: 'Binary, Octal, Hexadecimal conversions and Logic Gates.', duration: 60, completed: false, order: 3, year: '2026', tags: ['ICT', 'Logic Gates'] },
 
-  // Digital Marketing
-  { id: 'c1', categoryId: 'cat-marketing', youtubeUrl: 'https://www.youtube.com/watch?v=b4O8e-28qGk', videoId: 'b4O8e-28qGk', name: 'Digital Marketing 101 - Complete Overview', description: 'A complete introduction to digital marketing strategies and channel growth.', duration: 15, completed: false, order: 1, year: '2026', tags: ['Marketing', 'Intro', 'Growth'] },
-  { id: 'c2', categoryId: 'cat-marketing', youtubeUrl: 'https://www.youtube.com/watch?v=FqjYnoEXRyw', videoId: 'FqjYnoEXRyw', name: 'Advanced SEO & Google Ranking', description: 'Learn how to optimize website content to rank on Google search results.', duration: 20, completed: false, order: 2, year: '2026', tags: ['SEO', 'Google', 'Organic'] },
-  { id: 'c3', categoryId: 'cat-marketing', youtubeUrl: 'https://www.youtube.com/watch?v=pkp8BTh_6P4', videoId: 'pkp8BTh_6P4', name: 'Social Media Ad Campaign Mastery', description: 'Targeting, budgeting, and ad copy for Facebook and Instagram Ads.', duration: 25, completed: false, order: 3, year: '2026', tags: ['Meta Ads', 'Social Media'] },
-
-  // UI/UX Design
-  { id: 'c4', categoryId: 'cat-design', youtubeUrl: 'https://www.youtube.com/watch?v=rfscVS0vtbw', videoId: 'rfscVS0vtbw', name: 'Figma Fundamentals for Beginners', description: 'Learn essential Figma tools, frames, auto-layout, and components.', duration: 30, completed: false, order: 1, year: '2026', tags: ['Figma', 'UI Design'] },
-  { id: 'c5', categoryId: 'cat-design', youtubeUrl: 'https://www.youtube.com/watch?v=c9Wg6Cb_YlU', videoId: 'c9Wg6Cb_YlU', name: 'Color Theory & Design Typography', description: 'Understanding visual hierarchy, contrast ratios, and font choices.', duration: 18, completed: false, order: 2, year: '2026', tags: ['UX', 'Typography'] },
-
-  // Web Development
-  { id: 'c6', categoryId: 'cat-webdev', youtubeUrl: 'https://www.youtube.com/watch?v=kqtD5dpn9C8', videoId: 'kqtD5dpn9C8', name: 'Modern Web Development Roadmap', description: 'Overview of frontend, backend, APIs, and modern deployment tools.', duration: 22, completed: false, order: 1, year: '2026', tags: ['WebDev', 'React'] },
-  { id: 'c7', categoryId: 'cat-webdev', youtubeUrl: 'https://www.youtube.com/watch?v=1Rs2ND1ryYc', videoId: '1Rs2ND1ryYc', name: 'Building Responsive Interfaces with Tailwind CSS', description: 'Styling layout grids, flexboxes, and dark mode in modern web apps.', duration: 28, completed: false, order: 2, year: '2026', tags: ['CSS', 'Tailwind'] },
-
-  // Python & AI
-  { id: 'c8', categoryId: 'cat-python-ai', youtubeUrl: 'https://www.youtube.com/watch?v=ulprqHHWlng', videoId: 'ulprqHHWlng', name: 'Python Programming Essentials', description: 'Variables, loops, functions, and data structures in Python.', duration: 35, completed: false, order: 1, year: '2026', tags: ['Python', 'Coding'] },
-  { id: 'c9', categoryId: 'cat-python-ai', youtubeUrl: 'https://www.youtube.com/watch?v=30LWjhZ8A50', videoId: '30LWjhZ8A50', name: 'Generative AI & LLM Integration', description: 'How to build custom AI assistants using Gemini API and prompt engineering.', duration: 40, completed: false, order: 2, year: '2026', tags: ['AI', 'Gemini', 'LLM'] },
-
-  // Video Editing
-  { id: 'c10', categoryId: 'cat-video', youtubeUrl: 'https://www.youtube.com/watch?v=Ke90Tje7VS0', videoId: 'Ke90Tje7VS0', name: 'Video Editing Basics - Timeline & Cuts', description: 'Mastering timeline trimming, transitions, and audio syncing.', duration: 25, completed: false, order: 1, year: '2026', tags: ['Video', 'Premiere'] },
-
-  // Spoken English
-  { id: 'c11', categoryId: 'cat-spoken', youtubeUrl: 'https://www.youtube.com/watch?v=juKd26qkNAw', videoId: 'juKd26qkNAw', name: 'Fluent Spoken English in 30 Days', description: 'Daily conversation practice, pronunciation tips, and confidence building.', duration: 20, completed: false, order: 1, year: '2026', tags: ['English', 'Communication'] },
-
-  // Freelancing
-  { id: 'c12', categoryId: 'cat-freelance', youtubeUrl: 'https://www.youtube.com/watch?v=Y64Msm93W_c', videoId: 'Y64Msm93W_c', name: 'Upwork & Fiverr Profile Success', description: 'How to write winning proposals and secure high-paying global clients.', duration: 30, completed: false, order: 1, year: '2026', tags: ['Freelance', 'Income'] },
-
-  // Cyber Security
-  { id: 'c13', categoryId: 'cat-cyber', youtubeUrl: 'https://www.youtube.com/watch?v=inWWhr5tnEA', videoId: 'inWWhr5tnEA', name: 'Cyber Security Fundamentals', description: 'Introduction to networking, firewall defense, and online privacy.', duration: 32, completed: false, order: 1, year: '2026', tags: ['Cyber', 'Security'] }
+  // HSC Bangla
+  { id: 'ban1', categoryId: 'cat-bangla', youtubeUrl: 'https://www.youtube.com/watch?v=4', videoId: 'e-ORhEE9VVg', name: 'অপরিচিতা - রবীন্দ্রনাথ ঠাকুর', description: 'Oporichita by Rabindranath Tagore detailed explanation.', duration: 40, completed: false, order: 1, year: '2026', tags: ['Bangla 1st Paper', 'Prose'] },
+  { id: 'ban2', categoryId: 'cat-bangla', youtubeUrl: 'https://www.youtube.com/watch?v=5', videoId: 'F1B9Fk_SgI0', name: 'বিলাসী - শরৎচন্দ্র চট্টোপাধ্যায়', description: 'Bilasi story analysis and questions.', duration: 35, completed: false, order: 2, year: '2026', tags: ['Bangla 1st Paper', 'Prose'] },
+  
+  // Accounting
+  { id: 'acc1', categoryId: 'cat-accounting', youtubeUrl: 'https://www.youtube.com/watch?v=6', videoId: 'Wch3gJG2IG4', name: 'হিসাববিজ্ঞান পরিচিতি', description: 'Introduction to Accounting.', duration: 50, completed: false, order: 1, year: '2026', tags: ['Accounting', 'Basic'] }
 ];
 
 export default function App() {
@@ -185,6 +185,7 @@ export default function App() {
 
   const [purchasedClasses, setPurchasedClasses] = useState<string[]>(() => getInitialState('purchasedClasses', []));
   const [completedClasses, setCompletedClasses] = useState<string[]>(() => getInitialState('completedClasses', []));
+  const [deletedCourses, setDeletedCourses] = useState<string[]>(() => getInitialState('deletedCourses', []));
   const [adminSettings, setAdminSettings] = useState(() => getInitialState('adminSettings', { whatsappNumber: '', bankAccount: '' }));
 
   // Cloud Sync Status Tracking
@@ -217,6 +218,7 @@ export default function App() {
           if (Array.isArray(userData.clients)) setClients(userData.clients);
           if (Array.isArray(userData.purchasedClasses)) setPurchasedClasses(userData.purchasedClasses);
           if (Array.isArray(userData.completedClasses)) setCompletedClasses(userData.completedClasses);
+          if (Array.isArray(userData.deletedCourses)) setDeletedCourses(userData.deletedCourses);
           if (Array.isArray(userData.categories)) setCategories(userData.categories);
           if (Array.isArray(userData.classes)) setClasses(userData.classes);
 
@@ -250,14 +252,14 @@ export default function App() {
             if (Array.isArray(adminData.categories) && adminData.categories.length > 0) {
               setCategories(prev => {
                 const existing = new Set(prev.map(c => c.id));
-                const newAdminCats = adminData.categories.filter((c: any) => c && c.id && !existing.has(c.id));
+                const newAdminCats = adminData.categories.filter((c: any) => c && c.id && !existing.has(c.id) && !deletedCourses.includes(c.id));
                 return newAdminCats.length > 0 ? [...prev, ...newAdminCats] : prev;
               });
             }
             if (Array.isArray(adminData.classes) && adminData.classes.length > 0) {
               setClasses(prev => {
                 const existing = new Set(prev.map(c => c.id));
-                const newAdminCls = adminData.classes.filter((c: any) => c && c.id && !existing.has(c.id));
+                const newAdminCls = adminData.classes.filter((c: any) => c && c.id && !existing.has(c.id) && !deletedCourses.includes(c.categoryId));
                 return newAdminCls.length > 0 ? [...prev, ...newAdminCls] : prev;
               });
             }
@@ -276,6 +278,7 @@ export default function App() {
           if (Array.isArray(freshData.clients)) setClients(freshData.clients);
           if (Array.isArray(freshData.purchasedClasses)) setPurchasedClasses(freshData.purchasedClasses);
           if (Array.isArray(freshData.completedClasses)) setCompletedClasses(freshData.completedClasses);
+          if (Array.isArray(freshData.deletedCourses)) setDeletedCourses(freshData.deletedCourses);
           if (Array.isArray(freshData.categories)) setCategories(freshData.categories);
           if (Array.isArray(freshData.classes)) setClasses(freshData.classes);
 
@@ -339,8 +342,9 @@ export default function App() {
     localStorage.setItem('purchasedClasses', JSON.stringify(purchasedClasses));
     localStorage.setItem('completedClasses', JSON.stringify(completedClasses));
     localStorage.setItem('adminSettings', JSON.stringify(adminSettings));
+    localStorage.setItem('deletedCourses', JSON.stringify(deletedCourses));
     if (creatorName) localStorage.setItem('creatorName', creatorName);
-  }, [categories, classes, todos, clients, purchasedClasses, completedClasses, adminSettings, creatorName]);
+  }, [categories, classes, todos, clients, purchasedClasses, completedClasses, adminSettings, creatorName, deletedCourses]);
 
   // Continuous Auto-Save to Firestore when states change (Debounced)
   useEffect(() => {
@@ -380,7 +384,7 @@ export default function App() {
     }, 1200);
 
     return () => clearTimeout(saveTimeout);
-  }, [categories, classes, todos, clients, purchasedClasses, completedClasses, adminSettings, isSyncInitialized, userName, userNumber, isAdmin]);
+  }, [categories, classes, todos, clients, purchasedClasses, completedClasses, adminSettings, isSyncInitialized, userName, userNumber, isAdmin, deletedCourses]);
 
 
   const handleCompleteAll = () => {
@@ -722,6 +726,8 @@ export default function App() {
               isAdmin={isAdmin}
               adminSettings={adminSettings}
               onPlay={playVideo}
+              deletedCourses={deletedCourses}
+              setDeletedCourses={setDeletedCourses}
             />
           )}
           {activeTab === 'classroom' && activeVideo && (
@@ -764,6 +770,12 @@ export default function App() {
           {activeTab === 'profile' && (
             <ProfileView 
               key="profile"
+              categories={categories}
+              setCategories={setCategories}
+              classes={classes}
+              setClasses={setClasses}
+              deletedCourses={deletedCourses}
+              setDeletedCourses={setDeletedCourses}
               userName={userName} 
               setUserName={setUserName}
               userNumber={userNumber}
@@ -876,6 +888,7 @@ function MenuButton({ active, onClick, children, icon, badge }: any) {
 
 function DashboardView({ classes, categories, completedClasses, onCompleteAll, onPlay, downloadCSV, onViewCertificate }: any) {
   const [searchQuery, setSearchQuery] = useState('');
+  const [courseFilter, setCourseFilter] = useState<'all' | 'professional' | 'academic'>('all');
 
   const totalClasses = classes.length;
   const completedCount = classes.filter((c: any) => completedClasses.includes(c.id)).length;
@@ -1221,19 +1234,24 @@ function DashboardView({ classes, categories, completedClasses, onCompleteAll, o
 }
 
 const PRESET_BANNERS = [
-  { id: 'python', name: 'Python & Data', url: 'https://images.unsplash.com/photo-1526379095098-d400fd0bfce8?q=80&w=1200&auto=format&fit=crop' },
-  { id: 'mkt', name: 'Digital Marketing', url: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=1200&auto=format&fit=crop' },
-  { id: 'des', name: 'UI/UX Design', url: 'https://images.unsplash.com/photo-1561070791-2526d30994b5?q=80&w=1200&auto=format&fit=crop' },
-  { id: 'ai', name: 'AI Engineering', url: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1200&auto=format&fit=crop' },
-  { id: 'dev', name: 'Web Development', url: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?q=80&w=1200&auto=format&fit=crop' },
-  { id: 'biz', name: 'Business Strategy', url: 'https://images.unsplash.com/photo-1556761175-5973dc0f32b7?q=80&w=1200&auto=format&fit=crop' },
-  { id: 'vid', name: 'Video Editing', url: 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?q=80&w=1200&auto=format&fit=crop' }
+  { id: 'ict', name: 'ICT & Tech', url: 'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?q=80&w=1200&auto=format&fit=crop' },
+  { id: 'literature', name: 'Literature & Books', url: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?q=80&w=1200&auto=format&fit=crop' },
+  { id: 'english', name: 'English & Writing', url: 'https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?q=80&w=1200&auto=format&fit=crop' },
+  { id: 'accounting', name: 'Accounting & Numbers', url: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?q=80&w=1200&auto=format&fit=crop' },
+  { id: 'finance', name: 'Finance & Banking', url: 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?q=80&w=1200&auto=format&fit=crop' },
+  { id: 'business', name: 'Business Org', url: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=1200&auto=format&fit=crop' },
+  { id: 'economics', name: 'Economics & Stats', url: 'https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?q=80&w=1200&auto=format&fit=crop' },
+  { id: 'science', name: 'Science & Lab', url: 'https://images.unsplash.com/photo-1532094349884-543bc11b234d?q=80&w=1200&auto=format&fit=crop' },
+  { id: 'math', name: 'Mathematics', url: 'https://images.unsplash.com/photo-1509869175650-a1d97972541a?q=80&w=1200&auto=format&fit=crop' }
 ];
 
-function CoursesView({ categories, setCategories, classes, setClasses, purchasedClasses, completedClasses, isAdmin, adminSettings, onPlay }: any) {
+function CoursesView({ categories, setCategories, classes, setClasses, purchasedClasses, completedClasses, isAdmin, adminSettings, onPlay, deletedCourses, setDeletedCourses }: any) {
   const [selectedCatId, setSelectedCatId] = useState<string | null>(categories.length > 0 ? categories[0].id : null);
-  const [viewMode, setViewMode] = useState<'catalog' | 'detail'>('catalog');
+  const [viewMode, setViewMode] = useState<'catalog' | 'serial' | 'detail'>('catalog');
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [highlightedCourseId, setHighlightedCourseId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [courseFilter, setCourseFilter] = useState<'all' | 'professional' | 'academic'>('all');
   
   // Modals state
   const [showAddCourseModal, setShowAddCourseModal] = useState(false);
@@ -1244,6 +1262,7 @@ function CoursesView({ categories, setCategories, classes, setClasses, purchased
   const [newCatPrice, setNewCatPrice] = useState('');
   const [newCatBanner, setNewCatBanner] = useState(PRESET_BANNERS[0].url);
   const [newCatDesc, setNewCatDesc] = useState('');
+  const [newCatType, setNewCatType] = useState<'professional' | 'academic'>('professional');
 
   // New Lesson Form state
   const [showAddLessonForm, setShowAddLessonForm] = useState(false);
@@ -1273,21 +1292,25 @@ function CoursesView({ categories, setCategories, classes, setClasses, purchased
       name: newCatName.trim(),
       price: newCatPrice ? parseFloat(newCatPrice) : 0,
       bannerUrl: newCatBanner || PRESET_BANNERS[Math.floor(Math.random() * PRESET_BANNERS.length)].url,
+      type: newCatType,
       description: newCatDesc.trim() || 'Comprehensive video course masterclass.'
     };
     const updatedCats = [...categories, newCat];
     setCategories(updatedCats);
+    setHighlightedCourseId(newId);
+    setTimeout(() => setHighlightedCourseId(null), 3000);
     localStorage.setItem('categories', JSON.stringify(updatedCats));
     setNewCatName('');
     setNewCatPrice('');
     setNewCatBanner(PRESET_BANNERS[0].url);
     setNewCatDesc('');
+    setNewCatType('professional');
     setSelectedCatId(newId);
     setShowAddCourseModal(false);
     setViewMode('detail');
   };
 
-  // Delete Category Handler (Works everywhere with Modal confirm)
+  // Delete Category Handler
   const confirmDeleteCategory = () => {
     if (!courseToDelete) return;
     const targetId = courseToDelete.id;
@@ -1297,6 +1320,11 @@ function CoursesView({ categories, setCategories, classes, setClasses, purchased
     setClasses(newCls);
     localStorage.setItem('categories', JSON.stringify(newCats));
     localStorage.setItem('classes', JSON.stringify(newCls));
+    if (setDeletedCourses) {
+      const newDeleted = [...(deletedCourses || []), targetId];
+      setDeletedCourses(newDeleted);
+      localStorage.setItem('deletedCourses', JSON.stringify(newDeleted));
+    }
 
     if (selectedCatId === targetId) {
       setSelectedCatId(newCats.length > 0 ? newCats[0].id : null);
@@ -1357,10 +1385,14 @@ function CoursesView({ categories, setCategories, classes, setClasses, purchased
     setPaymentSent(true);
   };
 
-  const filteredCategories = categories.filter((cat: any) => 
-    (cat?.name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-    (cat?.description && cat.description.toLowerCase().includes(searchQuery.toLowerCase()))
-  );
+  
+  const filteredCategories = categories.filter((cat: any) => {
+    const matchesSearch = (cat?.name || '').toLowerCase().includes(searchQuery.toLowerCase()) || 
+                          (cat?.description && cat.description.toLowerCase().includes(searchQuery.toLowerCase()));
+    const catType = cat.type || 'professional';
+    const matchesFilter = courseFilter === 'all' || catType === courseFilter;
+    return matchesSearch && matchesFilter;
+  });
 
   return (
     <div className="min-h-full bg-slate-50 flex flex-col">
@@ -1377,22 +1409,30 @@ function CoursesView({ categories, setCategories, classes, setClasses, purchased
             </div>
           </div>
 
-          <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
+          <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto justify-end flex-wrap sm:flex-nowrap">
             {/* View switcher buttons */}
             <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
               <button
                 onClick={() => setViewMode('catalog')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-                  viewMode === 'catalog' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-400 hover:text-slate-800'
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                  viewMode === 'catalog' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
-                <Grid size={14} /> Catalog
+                <Grid size={14} /> Grid
+              </button>
+              <button
+                onClick={() => setViewMode('serial')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                  viewMode === 'serial' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                <ListOrdered size={14} /> All Courses
               </button>
               {selectedCat && (
                 <button
                   onClick={() => setViewMode('detail')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 ${
-                    viewMode === 'detail' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-400 hover:text-slate-800'
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                    viewMode === 'detail' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-800'
                   }`}
                 >
                   <Layers size={14} /> Course Detail
@@ -1404,7 +1444,7 @@ function CoursesView({ categories, setCategories, classes, setClasses, purchased
               onClick={() => setShowAddCourseModal(true)}
               className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center gap-2 flex-shrink-0 cursor-pointer"
             >
-              <Plus size={16} /> Create Course
+              <Plus size={16} /> Add Course
             </button>
           </div>
         </div>
@@ -1412,24 +1452,168 @@ function CoursesView({ categories, setCategories, classes, setClasses, purchased
 
       {/* Main Body */}
       <div className="flex-1 max-w-7xl w-full mx-auto p-4 md:p-8">
-        {viewMode === 'catalog' ? (
+        {viewMode === 'serial' ? (
+          /* Serial List View Mode */
+          <div className="space-y-6">
+            {/* Search and Filters */}
+            <div className="flex flex-col md:flex-row gap-4">
+              <div className="flex-1 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3">
+                <Search size={20} className="text-slate-400" />
+                <input 
+                  type="text" 
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Filter by course name..."
+                  className="w-full bg-transparent text-sm font-medium text-slate-700 focus:outline-none placeholder-slate-400"
+                />
+                {searchQuery && (
+                  <button onClick={() => setSearchQuery('')} className="text-xs font-bold text-slate-400 hover:text-slate-600 px-2 py-1 bg-slate-100 rounded-md">
+                    Clear
+                  </button>
+                )}
+              </div>
+              <div className="bg-white p-2 rounded-2xl border border-slate-200 shadow-sm flex gap-1 items-center md:w-auto w-full overflow-x-auto">
+                <button 
+                  onClick={() => setCourseFilter('all')}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap ${courseFilter === 'all' ? 'bg-slate-900 text-white' : 'bg-transparent text-slate-500 hover:bg-slate-100'}`}
+                >
+                  All
+                </button>
+                <button 
+                  onClick={() => setCourseFilter('academic')}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap ${courseFilter === 'academic' ? 'bg-indigo-600 text-white' : 'bg-transparent text-slate-500 hover:bg-slate-100'}`}
+                >
+                  Academic
+                </button>
+                <button 
+                  onClick={() => setCourseFilter('professional')}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap ${courseFilter === 'professional' ? 'bg-emerald-600 text-white' : 'bg-transparent text-slate-500 hover:bg-slate-100'}`}
+                >
+                  Professional
+                </button>
+              </div>
+            </div>
+
+            {/* Serial List Container */}
+            <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm overflow-hidden">
+              <div className="p-5 border-b border-slate-200 bg-slate-50/80 flex justify-between items-center">
+                <div>
+                  <h2 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                    <ListOrdered size={18} className="text-indigo-600" /> All Courses List
+                  </h2>
+                  <p className="text-xs text-slate-400 mt-0.5">Click any course name to open its video lessons and curriculum</p>
+                </div>
+                <span className="text-xs font-bold bg-indigo-50 text-indigo-700 px-3 py-1 rounded-full border border-indigo-100">
+                  {filteredCategories.length} Courses Listed
+                </span>
+              </div>
+
+              <div className="divide-y divide-slate-100">
+                {filteredCategories.map((cat: any, idx: number) => {
+                  const cClasses = classes.filter((c: any) => c.categoryId === cat.id);
+                  const completedCount = cClasses.filter((c: any) => completedClasses.includes(c.id)).length;
+                  const progressPct = cClasses.length > 0 ? Math.round((completedCount / cClasses.length) * 100) : 0;
+
+                  return (
+                    <div key={cat.id} className="p-4 sm:p-5 hover:bg-indigo-50/40 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4 group">
+                      <div className="flex items-center gap-4">
+                        <div className="w-9 h-9 rounded-2xl bg-indigo-600 text-white font-extrabold text-sm flex items-center justify-center flex-shrink-0 shadow-md shadow-indigo-600/20 font-mono">
+                          {idx + 1}
+                        </div>
+                        <div>
+                          <button
+                            onClick={() => {
+                              setSelectedCatId(cat.id);
+                              setViewMode('detail');
+                            }}
+                            className="text-base font-extrabold text-slate-900 hover:text-indigo-600 transition-colors text-left cursor-pointer flex items-center gap-2"
+                          >
+                            <span className="hover:underline">{cat.name}</span>
+                            <ChevronRight size={16} className="text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-1 transition-all" />
+                          </button>
+                          <p className="text-xs text-slate-500 line-clamp-1 mt-0.5">{cat.description || 'Comprehensive video learning course.'}</p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-3 sm:self-center justify-between sm:justify-end">
+                        <span className="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">
+                          {cClasses.length} Lessons ({progressPct}% done)
+                        </span>
+                        <span className={`text-xs font-extrabold px-3 py-1 rounded-full border ${
+                          cat.price > 0 ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        }`}>
+                          {cat.price > 0 ? `BDT ${cat.price}` : 'FREE'}
+                        </span>
+                        <button
+                          onClick={() => {
+                            setSelectedCatId(cat.id);
+                            setViewMode('detail');
+                          }}
+                          className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-sm transition-all cursor-pointer flex items-center gap-1.5"
+                        >
+                          <PlayCircle size={14} /> Open Course
+                        </button>
+                        <button
+                          onClick={() => setCourseToDelete(cat)}
+                          className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors cursor-pointer"
+                          title="Delete Course"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {filteredCategories.length === 0 && (
+                  <div className="p-12 text-center text-slate-400 text-xs font-medium">
+                    No courses found matching "{searchQuery}".
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        ) : viewMode === 'catalog' ? (
           /* Catalog View Mode */
           <div className="space-y-6">
-            {/* Search Bar */}
-            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3">
-              <Search size={20} className="text-slate-400" />
-              <input 
-                type="text" 
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search courses by name or topic..."
-                className="w-full bg-transparent text-sm font-medium text-slate-700 focus:outline-none placeholder-slate-400"
-              />
-              {searchQuery && (
-                <button onClick={() => setSearchQuery('')} className="text-xs font-bold text-slate-400 hover:text-slate-600 px-2 py-1 bg-slate-100 rounded-md">
-                  Clear
+            
+            {/* Search and Filters */}
+            <div className="flex flex-col md:flex-row gap-4">
+              <div className="flex-1 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3">
+                <Search size={20} className="text-slate-400" />
+                <input 
+                  type="text" 
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Filter by course name..."
+                  className="w-full bg-transparent text-sm font-medium text-slate-700 focus:outline-none placeholder-slate-400"
+                />
+                {searchQuery && (
+                  <button onClick={() => setSearchQuery('')} className="text-xs font-bold text-slate-400 hover:text-slate-600 px-2 py-1 bg-slate-100 rounded-md">
+                    Clear
+                  </button>
+                )}
+              </div>
+              <div className="bg-white p-2 rounded-2xl border border-slate-200 shadow-sm flex gap-1 items-center md:w-auto w-full overflow-x-auto">
+                <button 
+                  onClick={() => setCourseFilter('all')}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap ${courseFilter === 'all' ? 'bg-slate-900 text-white' : 'bg-transparent text-slate-500 hover:bg-slate-100'}`}
+                >
+                  All
                 </button>
-              )}
+                <button 
+                  onClick={() => setCourseFilter('academic')}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap ${courseFilter === 'academic' ? 'bg-indigo-600 text-white' : 'bg-transparent text-slate-500 hover:bg-slate-100'}`}
+                >
+                  Academic
+                </button>
+                <button 
+                  onClick={() => setCourseFilter('professional')}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors whitespace-nowrap ${courseFilter === 'professional' ? 'bg-emerald-600 text-white' : 'bg-transparent text-slate-500 hover:bg-slate-100'}`}
+                >
+                  Professional
+                </button>
+              </div>
             </div>
 
             {/* Courses Grid */}
@@ -1448,16 +1632,20 @@ function CoursesView({ categories, setCategories, classes, setClasses, purchased
                     animate={{ opacity: 1, y: 0 }}
                     whileHover={{ y: -4 }}
                     transition={{ duration: 0.2 }}
-                    className="bg-white rounded-3xl border border-slate-200/80 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col overflow-hidden group"
+                    className={`bg-white rounded-3xl border shadow-sm hover:shadow-xl transition-all duration-500 flex flex-col overflow-hidden group ${highlightedCourseId === cat.id ? 'border-indigo-500 shadow-indigo-500/30 shadow-2xl scale-[1.02] ring-4 ring-indigo-500/20' : 'border-slate-200/80'}`}
                   >
                     {/* Course Graphic Banner */}
                     <div className="h-48 w-full relative overflow-hidden bg-white">
                       <img 
                         src={bannerImage} 
                         alt={cat.name} 
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-90"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-90 cursor-pointer"
+                        onClick={() => {
+                          setSelectedCatId(cat.id);
+                          setViewMode('detail');
+                        }}
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/30 to-transparent"></div>
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/30 to-transparent pointer-events-none"></div>
                       
                       {/* Top Badges & Delete Button */}
                       <div className="absolute top-3 left-3 right-3 flex justify-between items-center z-10">
@@ -1469,12 +1657,55 @@ function CoursesView({ categories, setCategories, classes, setClasses, purchased
                           {cat.price > 0 ? `BDT ${cat.price}` : 'FREE COURSE'}
                         </span>
 
-                        
+                        {/* Three Dot Menu */}
+                        <div className="relative">
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setOpenMenuId(openMenuId === cat.id ? null : cat.id);
+                            }}
+                            className="w-8 h-8 rounded-full bg-slate-900/40 hover:bg-slate-900/80 text-white flex items-center justify-center transition-all backdrop-blur-md cursor-pointer border border-white/20"
+                          >
+                            <MoreVertical size={16} />
+                          </button>
+                          
+                          {/* Dropdown */}
+                          <AnimatePresence>
+                            {openMenuId === cat.id && (
+                              <motion.div
+                                initial={{ opacity: 0, scale: 0.95, y: -10 }}
+                                animate={{ opacity: 1, scale: 1, y: 0 }}
+                                exit={{ opacity: 0, scale: 0.95, y: -10 }}
+                                className="absolute right-0 top-10 w-36 bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden z-50"
+                              >
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setCourseToDelete(cat);
+                                    setOpenMenuId(null);
+                                  }}
+                                  className="w-full text-left px-4 py-2.5 text-xs font-bold text-red-600 hover:bg-red-50 flex items-center gap-2 cursor-pointer transition-colors"
+                                >
+                                  <Trash2 size={14} /> Delete Course
+                                </button>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+                        </div>
+
                       </div>
 
                       {/* Title & Info on Image */}
                       <div className="absolute bottom-3 left-4 right-4 text-slate-900">
-                        <h3 className="font-extrabold text-lg leading-snug line-clamp-1 drop-shadow-sm">{cat.name}</h3>
+                        <h3 
+                          onClick={() => {
+                            setSelectedCatId(cat.id);
+                            setViewMode('detail');
+                          }}
+                          className="font-extrabold text-lg leading-snug line-clamp-1 drop-shadow-sm cursor-pointer hover:underline"
+                        >
+                          {cat.name}
+                        </h3>
                         <p className="text-xs text-slate-700 font-medium flex items-center gap-2 mt-0.5">
                           <span>{cClasses.length} Video Lessons</span>
                           <span>•</span>
@@ -1514,8 +1745,6 @@ function CoursesView({ categories, setCategories, classes, setClasses, purchased
                         >
                           <PlayCircle size={16} /> Open Course
                         </button>
-                        
-                        
                       </div>
                     </div>
                   </motion.div>
@@ -1531,9 +1760,9 @@ function CoursesView({ categories, setCategories, classes, setClasses, purchased
                   <p className="text-xs text-slate-400 max-w-sm mx-auto mb-6">Create a new course to start adding video lessons to your workspace.</p>
                   <button
                     onClick={() => setShowAddCourseModal(true)}
-                    className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-md transition-all inline-flex items-center gap-2"
+                    className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs rounded-xl shadow-md transition-all inline-flex items-center gap-2 cursor-pointer"
                   >
-                    <Plus size={16} /> Add Your First Course
+                    <Plus size={16} /> Add Course
                   </button>
                 </div>
               )}
@@ -2208,6 +2437,7 @@ function AccessManagementView({ categories }: any) {
         clients: userData?.clients || [],
         purchasedClasses: currentPurchases,
         completedClasses: userData?.completedClasses || [],
+        deletedCourses: userData?.deletedCourses || [],
         adminSettings: userData?.adminSettings || { whatsappNumber: "", bankAccount: "" }
       });
 
@@ -2286,7 +2516,7 @@ function AccessManagementView({ categories }: any) {
   );
 }
 
-function ProfileView({ userName, setUserName, userNumber, setUserNumber, syncStatus, lastSyncedAt, isAdmin, adminSettings, setAdminSettings, onLogout }: any) {
+function ProfileView({ userName, setUserName, userNumber, setUserNumber, syncStatus, lastSyncedAt, isAdmin, adminSettings, setAdminSettings, onLogout, categories, setCategories, classes, setClasses, deletedCourses, setDeletedCourses }: any) {
   return (
     <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -15 }} className="max-w-3xl mx-auto space-y-8">
       {isAdmin && (

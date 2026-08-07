@@ -114,6 +114,7 @@ export function getWorkspaceDocId(registrationNumber: string): string {
 export interface WorkspaceData {
   userName: string;
   userNumber: string;
+  userPassword?: string;
   categories: any[];
   classes: any[];
   todos: any[];
@@ -121,6 +122,7 @@ export interface WorkspaceData {
   updatedAt: string;
   purchasedClasses?: string[];
   completedClasses?: string[];
+  deletedCourses?: string[];
   adminSettings?: {
     whatsappNumber: string;
     bankAccount: string;
