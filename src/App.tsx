@@ -24,6 +24,7 @@ type ClassItem = {
   categoryId: string;
   youtubeUrl: string;
   videoId: string;
+  playlistId?: string;
   name: string;
   description: string;
   duration: number;
@@ -56,6 +57,13 @@ const extractVideoId = (url: string) => {
   const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|shorts\/|watch\?v=|&v=)([^#&?]*).*/;
   const match = trimmed.match(regExp);
   return (match && match[2].length === 11) ? match[2] : null;
+};
+
+const extractPlaylistId = (url: string) => {
+  if (!url) return null;
+  const trimmed = url.trim();
+  const match = trimmed.match(/[?&]list=([a-zA-Z0-9_-]+)/);
+  return match ? match[1] : null;
 };
 
 const generateId = () => Math.random().toString(36).substr(2, 9);
@@ -1263,6 +1271,7 @@ function CoursesView({ categories, setCategories, classes, setClasses, purchased
   const [newCatBanner, setNewCatBanner] = useState(PRESET_BANNERS[0].url);
   const [newCatDesc, setNewCatDesc] = useState('');
   const [newCatType, setNewCatType] = useState<'professional' | 'academic'>('professional');
+  const [newCatPlaylistUrl, setNewCatPlaylistUrl] = useState('');
 
   // New Lesson Form state
   const [showAddLessonForm, setShowAddLessonForm] = useState(false);
@@ -1300,11 +1309,39 @@ function CoursesView({ categories, setCategories, classes, setClasses, purchased
     setHighlightedCourseId(newId);
     setTimeout(() => setHighlightedCourseId(null), 3000);
     localStorage.setItem('categories', JSON.stringify(updatedCats));
+
+    if (newCatPlaylistUrl.trim()) {
+      const trimmedUrl = newCatPlaylistUrl.trim();
+      const videoId = extractVideoId(trimmedUrl);
+      const playlistId = extractPlaylistId(trimmedUrl);
+
+      if (videoId || playlistId) {
+        const initialClass: ClassItem = {
+          id: generateId(),
+          categoryId: newId,
+          youtubeUrl: trimmedUrl,
+          videoId: videoId || '',
+          playlistId: playlistId || undefined,
+          name: playlistId ? `${newCatName.trim()} - Complete Playlist` : `${newCatName.trim()} - Video Lesson`,
+          description: playlistId ? 'Complete YouTube playlist video series.' : 'Interactive video session.',
+          duration: 30,
+          completed: false,
+          order: 1,
+          tags: playlistId ? ['Playlist', 'YouTube'] : ['General'],
+          year: '2026'
+        };
+        const updatedCls = [...classes, initialClass];
+        setClasses(updatedCls);
+        localStorage.setItem('classes', JSON.stringify(updatedCls));
+      }
+    }
+
     setNewCatName('');
     setNewCatPrice('');
     setNewCatBanner(PRESET_BANNERS[0].url);
     setNewCatDesc('');
     setNewCatType('professional');
+    setNewCatPlaylistUrl('');
     setSelectedCatId(newId);
     setShowAddCourseModal(false);
     setViewMode('detail');
@@ -1333,9 +1370,11 @@ function CoursesView({ categories, setCategories, classes, setClasses, purchased
   };
 
   const addClass = async () => {
-    if (!url) { alert("Please provide a valid YouTube URL."); return; }
+    if (!url) { alert("Please provide a valid YouTube Video or Playlist link."); return; }
     const videoId = extractVideoId(url);
-    if (!videoId) { alert("Invalid YouTube URL or Video ID."); return; }
+    const playlistId = extractPlaylistId(url);
+
+    if (!videoId && !playlistId) { alert("Invalid YouTube URL or Playlist link."); return; }
     if (!selectedCatId) return;
 
     const maxOrder = catClasses.length > 0 ? Math.max(...catClasses.map((c: any) => c.order || 0)) : 0;
@@ -1345,13 +1384,14 @@ function CoursesView({ categories, setCategories, classes, setClasses, purchased
       id: generateId(),
       categoryId: selectedCatId,
       youtubeUrl: url,
-      videoId,
-      name: className || 'Untitled Video Lesson',
-      description: classDesc || 'Interactive video session.',
-      duration: parseInt(classDuration) || 10,
+      videoId: videoId || '',
+      playlistId: playlistId || undefined,
+      name: className || (playlistId ? 'YouTube Playlist Series' : 'Untitled Video Lesson'),
+      description: classDesc || (playlistId ? 'Complete YouTube playlist video series.' : 'Interactive video session.'),
+      duration: parseInt(classDuration) || 15,
       completed: false,
       order: maxOrder + 1,
-      tags: parsedTags.length > 0 ? parsedTags : ['General'],
+      tags: parsedTags.length > 0 ? parsedTags : (playlistId ? ['Playlist', 'YouTube'] : ['General']),
       year: classYear.trim() || '2026'
     };
     
@@ -1890,17 +1930,20 @@ function CoursesView({ categories, setCategories, classes, setClasses, purchased
                           type="text" 
                           value={url} 
                           onChange={e => setUrl(e.target.value)}
-                          placeholder="YouTube Video URL *"
+                          placeholder="YouTube Video or Playlist Link *"
                           className="md:col-span-2 px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 text-xs font-mono"
                         />
                         <input 
                           type="text" 
                           value={className} 
                           onChange={e => setClassName(e.target.value)}
-                          placeholder="Lesson Title *"
+                          placeholder="Lesson Title (Optional for Playlists)"
                           className="px-3.5 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 text-xs font-medium"
                         />
                       </div>
+                      <p className="text-[11px] text-slate-500 font-medium -mt-2">
+                        💡 Tip: You can paste single YouTube video URLs or full YouTube Playlist links (e.g. <code className="bg-slate-100 px-1 py-0.5 rounded text-indigo-600 font-mono">https://www.youtube.com/playlist?list=...</code>).
+                      </p>
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                         <input 
                           type="number" 
@@ -1940,10 +1983,10 @@ function CoursesView({ categories, setCategories, classes, setClasses, purchased
                         </button>
                         <button 
                           onClick={addClass}
-                          disabled={!url || !className}
+                          disabled={!url}
                           className="px-5 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold hover:bg-indigo-700 disabled:opacity-50 flex items-center gap-2 cursor-pointer shadow-sm"
                         >
-                          <Plus size={16} /> Save Lesson
+                          <Plus size={16} /> Save Lesson / Playlist
                         </button>
                       </div>
                     </motion.div>
@@ -1956,6 +1999,7 @@ function CoursesView({ categories, setCategories, classes, setClasses, purchased
                   
                   {catClasses.map((c: any, index: number) => {
                     const isCompleted = completedClasses.includes(c.id);
+                    const isPlaylist = Boolean(c.playlistId || extractPlaylistId(c.youtubeUrl));
 
                     return (
                       <motion.div 
@@ -1982,6 +2026,11 @@ function CoursesView({ categories, setCategories, classes, setClasses, purchased
                           <div className="min-w-0">
                             <div className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 mb-0.5 flex items-center gap-2 flex-wrap">
                               <span>Lesson {index + 1} • {c.duration} mins</span>
+                              {isPlaylist && (
+                                <span className="bg-red-50 text-red-700 border border-red-200 text-[9px] font-bold px-1.5 py-0.5 rounded flex items-center gap-1 uppercase">
+                                  <Youtube size={11} /> Playlist Series
+                                </span>
+                              )}
                               {c.year && (
                                 <span className="bg-amber-50 text-amber-800 border border-amber-200 text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">
                                   Year: {c.year}
@@ -2185,6 +2234,20 @@ function CoursesView({ categories, setCategories, classes, setClasses, purchased
                       </div>
                     </div>
                   )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">YouTube Playlist or Video URL (Optional)</label>
+                  <input 
+                    type="text" 
+                    value={newCatPlaylistUrl}
+                    onChange={(e) => setNewCatPlaylistUrl(e.target.value)}
+                    placeholder="https://www.youtube.com/playlist?list=..."
+                    className="w-full px-4 py-3 rounded-xl border border-slate-200 text-xs font-mono focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                  />
+                  <p className="text-[10px] text-slate-500 mt-1">
+                    Directly attach a full YouTube playlist or video link to automatically import the playlist into this course!
+                  </p>
                 </div>
 
                 <div>
@@ -2863,21 +2926,50 @@ function ClassroomView({ activeVideo, classes, setClasses, categories, completed
         ) : (
           <>
             <div className="bg-black w-full aspect-video relative flex-shrink-0 shadow-2xl border-b border-slate-200">
-              <YouTube 
-                videoId={currentClass.videoId} 
-                opts={{ width: '100%', height: '100%', playerVars: { autoplay: 1, modestbranding: 1, rel: 0, showinfo: 0, controls: 1 } }}
-                className="w-full h-full absolute inset-0"
-                iframeClassName="w-full h-full"
-              />
+              {(() => {
+                const activePlaylistId = currentClass.playlistId || extractPlaylistId(currentClass.youtubeUrl);
+                return (
+                  <YouTube 
+                    key={currentClass.id + (activePlaylistId || '')}
+                    videoId={activePlaylistId ? undefined : currentClass.videoId} 
+                    opts={{ 
+                      width: '100%', 
+                      height: '100%', 
+                      playerVars: activePlaylistId ? {
+                        listType: 'playlist',
+                        list: activePlaylistId,
+                        autoplay: 1,
+                        modestbranding: 1,
+                        rel: 0,
+                        showinfo: 1,
+                        controls: 1
+                      } : {
+                        autoplay: 1, 
+                        modestbranding: 1, 
+                        rel: 0, 
+                        showinfo: 0, 
+                        controls: 1 
+                      } 
+                    }}
+                    className="w-full h-full absolute inset-0"
+                    iframeClassName="w-full h-full"
+                  />
+                );
+              })()}
             </div>
 
             <div className="p-6 md:p-8 flex-1 flex flex-col md:flex-row gap-8">
               <div className="flex-1 space-y-4">
                  <div>
-                   <div className="flex items-center gap-2 mb-1">
+                   <div className="flex items-center gap-2 mb-1 flex-wrap">
                      <span className="text-[11px] font-bold font-mono text-indigo-600 bg-indigo-50 border border-indigo-100 px-2.5 py-0.5 rounded-full uppercase">
                        {category?.name || 'Lesson'}
                      </span>
+                     {(currentClass.playlistId || extractPlaylistId(currentClass.youtubeUrl)) && (
+                       <span className="text-[11px] font-bold text-red-700 bg-red-50 border border-red-200 px-2.5 py-0.5 rounded-full flex items-center gap-1 uppercase">
+                         <Youtube size={12} /> YouTube Playlist Mode
+                       </span>
+                     )}
                      {currentClass.year && (
                        <span className="text-[11px] font-bold font-mono text-slate-400 bg-slate-100 px-2.5 py-0.5 rounded-full">
                          {currentClass.year}
